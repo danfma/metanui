@@ -81,7 +81,8 @@ measurable gain. Bundle: Flat +177 B min / +35 B gzip. Reason (likely): `Builder
 the same work, and a closure per element is cheap in JSC. Decision for the spike: default back to `Builder`; the
 generator's value is ergonomics, not speed. Finding: Metano re-runs the generator in its own MSBuildWorkspace and
 does not see `-p:` global properties, so a `-p:MetanuiBuildStyle` changed only the .NET output (the first bench
-compared Flat with Flat); the style must be set in the csproj.
+compared Flat with Flat); the style must be set in the csproj (Metano #857: no property reaches its workspace, not
+even Configuration; fix proposed as a CLI `--property` plus forwarding of every `@(CompilerVisibleProperty)`).
 
 ## Phase 3: Razor editor check
 Status: Not started
