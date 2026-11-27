@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Editor check only (not in Metanui.slnx): a .razor file in a plain SDK project. -->
-  <PropertyGroup>
-    <MetanoSkip>true</MetanoSkip>
-  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../samples/Metanui.Samples.Counter/Metanui.Samples.Counter.csproj" />
   </ItemGroup>
