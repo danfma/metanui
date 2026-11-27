@@ -1,0 +1,25 @@
+@* Editor check: Razor syntax over Metanui components, never compiled by Blazor. *@
+@using Metanui.Reactive
+@using Metanui.Samples.Counter
+
+<section class="counter-list">
+    <h2>Counters</h2>
+    <p>In list: @Entries.Value.Count</p>
+
+    @if (Entries.Value.Count == 0)
+    {
+        <span>No counters yet</span>
+    }
+
+    @foreach (var entry in Entries.Value)
+    {
+        var label = $"#{entry.Id}";
+        <Counter Label="@label" OnRemove="@(() => Remove(entry.Id))" />
+    }
+</section>
+
+@code {
+    private Signal<IReadOnlyList<CounterEntry>> Entries { get; } = Reactivity.Signal<IReadOnlyList<CounterEntry>>([]);
+
+    private void Remove(int id) { }
+}

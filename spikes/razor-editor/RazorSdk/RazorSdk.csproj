@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Editor check only (not in Metanui.slnx): the Razor SDK turns on the Razor editor; Blazor code
+       generation is not wanted, so the build would fail on purpose without it. Open, do not build. -->
+  <ItemGroup>
+    <ProjectReference Include="../../../samples/Metanui.Samples.Counter/Metanui.Samples.Counter.csproj" />
+  </ItemGroup>
+</Project>
