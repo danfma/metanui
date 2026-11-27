@@ -44,6 +44,10 @@ export function li(build: (obj: HTMLElement) => void): void {
   create("li", build);
 }
 
+export function new_<TElement extends HTMLElement>(tagName: string): TElement {
+  return document.createElement(tagName) as unknown as TElement;
+}
+
 function create<TElement extends HTMLElement>(tagName: string, build: (obj: TElement) => void): void {
   Builder.create(document.createElement(tagName) as unknown as TElement, build);
 }

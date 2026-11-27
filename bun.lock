@@ -20,6 +20,16 @@
         "metanui-reactive": "workspace:*",
       },
     },
+    "bench/ui-mount": {
+      "name": "metanui-bench-ui-mount",
+      "dependencies": {
+        "metano-runtime": "^4.1.0",
+        "metanui-fake-dom": "workspace:*",
+        "metanui-reactive": "workspace:*",
+        "metanui-samples-counter": "workspace:*",
+        "metanui-ui-web": "workspace:*",
+      },
+    },
     "samples/counter-web": {
       "name": "metanui-samples-counter-web",
       "dependencies": {
@@ -178,6 +188,8 @@
     "metanui-bench-micro": ["metanui-bench-micro@workspace:bench/micro"],
 
     "metanui-bench-reactivity": ["metanui-bench-reactivity@workspace:bench/reactivity"],
+
+    "metanui-bench-ui-mount": ["metanui-bench-ui-mount@workspace:bench/ui-mount"],
 
     "metanui-counter-web-tests": ["metanui-counter-web-tests@workspace:tests/js/counter-web"],
 

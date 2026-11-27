@@ -1,7 +1,7 @@
 import type { IDisposable } from "metano-runtime";
 import { Reactivity } from "metanui-reactive/metanui/reactive";
 import { WebApp, h1, input, onInput } from "metanui-ui-web/metanui/ui/web";
-import { View } from "metanui-ui/metanui/ui";
+import { Prop, View } from "metanui-ui/metanui/ui";
 import { CounterList } from "./counter-list.js";
 import { Counter } from "./counter.js";
 
@@ -10,6 +10,12 @@ export class CounterApp {
 
   static start(container: HTMLElement): IDisposable {
     return WebApp.render(CounterApp.build, container);
+  }
+
+  static buildCounters(count: number): void {
+    for (let index = 0; index < count; index++) {
+      Counter.createBuild((counter: Counter) => counter.label = Prop.__implicitFromT("bench"));
+    }
   }
 
   static build(): void {

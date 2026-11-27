@@ -24,6 +24,14 @@ export class Builder {
     Builder.target.insert(node);
   }
 
+  static append(parent: Object, child: Object): void {
+    Builder.target.port.insert(parent, child, null);
+  }
+
+  static into(parent: Object, body: () => void): void {
+    Builder.run(Builder.target.port, parent, null, null, body);
+  }
+
   /** @internal */
   static run(port: INodePort, parent: Object, before: Object | null, collector: Fragment | null, body: () => void): void {
     Builder.runIn(Scope.building(port, parent, before, collector), Builder.invokeBody, body);

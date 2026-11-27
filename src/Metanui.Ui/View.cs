@@ -80,6 +80,23 @@ public static class View
         FusedBinding.Start(() => port.SetText(node, value()));
     }
 
+    /// <summary>Appends a static text node to <paramref name="parent" /> (flat generated code).</summary>
+    public static void TextIn(object parent, string value) =>
+        Builder.Append(parent, Builder.Target.Port.CreateText(value));
+
+    /// <summary>
+    /// Appends a text node to <paramref name="parent" /> whose content follows
+    /// <paramref name="value" /> (flat generated code).
+    /// </summary>
+    public static void TextIn(object parent, Func<string> value)
+    {
+        var port = Builder.Target.Port;
+        var node = port.CreateText("");
+
+        Builder.Append(parent, node);
+        FusedBinding.Start(() => port.SetText(node, value()));
+    }
+
     /// <summary>
     /// Renders each item of <paramref name="items" /> once, keyed by the item itself
     /// (<see cref="EqualityComparer{T}.Default" />), at the ambient insertion point; see

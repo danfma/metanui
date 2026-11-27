@@ -70,6 +70,15 @@ public static class Html
     [Ignore]
     public static void Li(string text) => throw RenderOnly();
 
+    /// <summary>
+    /// Creates a detached element: the flat form that generated <c>Build</c> code uses, then fills and
+    /// appends it.
+    /// </summary>
+    // Metano #846: see Create.
+    public static TElement New<TElement>(string tagName)
+        where TElement : class, HTMLElement =>
+        Browser.Document.CreateElement(tagName).UnsafeCast<TElement>();
+
     // `class`: Builder.Create takes reference types only, and an interface constraint alone admits a
     // struct. Metano #842: TS drops the constraint.
     // Metano #846: a cast to a type parameter constrained to an [External] interface should lower to

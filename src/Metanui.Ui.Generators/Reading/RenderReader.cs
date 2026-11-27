@@ -73,7 +73,7 @@ internal sealed class RenderReader(
 
         if (arguments.Count == 1 && arguments[0].Expression is SimpleLambdaExpressionSyntax lambda)
         {
-            return ReadElement(call.Expression.ToString(), lambda);
+            return ReadElement(call, lambda);
         }
 
         if (name == "Text" && arguments.Count == 1)
@@ -85,6 +85,7 @@ internal sealed class RenderReader(
         {
             return new TextElementNode(
                 call.Expression.ToString(),
+                ShapeOf(call),
                 ReadExpression(arguments[0].Expression)
             );
         }
@@ -92,7 +93,10 @@ internal sealed class RenderReader(
         return new VerbatimNode(call.NormalizeWhitespace() + ";");
     }
 
-    private ElementNode ReadElement(string factory, SimpleLambdaExpressionSyntax lambda)
+    private ElementNode ReadElement(
+        InvocationExpressionSyntax call,
+        SimpleLambdaExpressionSyntax lambda
+    )
     {
         var body = lambda.Body switch
         {
@@ -101,7 +105,12 @@ internal sealed class RenderReader(
             _ => [],
         };
 
-        return new ElementNode(factory, lambda.Parameter.Identifier.Text, body);
+        return new ElementNode(
+            call.Expression.ToString(),
+            ShapeOf(call),
+            lambda.Parameter.Identifier.Text,
+            body
+        );
     }
 
     private ComponentNode ReadComponent(
@@ -183,6 +192,31 @@ internal sealed class RenderReader(
             || name == "Text"
             || (arguments.Count == 1 && arguments[0].Expression is SimpleLambdaExpressionSyntax)
             || (arguments.Count == 1 && HasBuilderOverload(call));
+    }
+
+    private ElementShape? ShapeOf(InvocationExpressionSyntax call)
+    {
+        var builder = model
+            .GetMemberGroup(call.Expression)
+            .OfType<IMethodSymbol>()
+            .FirstOrDefault(method =>
+                method.Parameters.Length == 1
+                && method.Parameters[0].Type is INamedTypeSymbol parameter
+                && IsBuilder(parameter)
+            );
+
+        if (builder is null)
+        {
+            return null;
+        }
+
+        var element = ((INamedTypeSymbol)builder.Parameters[0].Type).TypeArguments[0];
+
+        return new ElementShape(
+            builder.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            element.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+            builder.Name.ToLowerInvariant()
+        );
     }
 
     private bool HasBuilderOverload(InvocationExpressionSyntax call) =>

@@ -15,10 +15,16 @@ internal sealed class VerbatimNode(string code) : RenderNode
 }
 
 /// <summary>A platform element built by a builder lambda: <c>Div(d =&gt; { ... })</c>.</summary>
-internal sealed class ElementNode(string factory, string variable, IReadOnlyList<RenderNode> body)
-    : RenderNode
+internal sealed class ElementNode(
+    string factory,
+    ElementShape? shape,
+    string variable,
+    IReadOnlyList<RenderNode> body
+) : RenderNode
 {
     public string Factory { get; } = factory;
+
+    public ElementShape? Shape { get; } = shape;
 
     public string Variable { get; } = variable;
 
@@ -26,9 +32,12 @@ internal sealed class ElementNode(string factory, string variable, IReadOnlyList
 }
 
 /// <summary>A platform element holding only text: <c>P($"Count: {count.Value}")</c>.</summary>
-internal sealed class TextElementNode(string factory, RenderExpression text) : RenderNode
+internal sealed class TextElementNode(string factory, ElementShape? shape, RenderExpression text)
+    : RenderNode
 {
     public string Factory { get; } = factory;
+
+    public ElementShape? Shape { get; } = shape;
 
     public RenderExpression Text { get; } = text;
 }
@@ -101,4 +110,18 @@ internal sealed class RenderExpression(string code, bool isDynamic)
     public string Code { get; } = code;
 
     public bool IsDynamic { get; } = isDynamic;
+}
+
+/// <summary>
+/// What the flat back-end needs to create an element without its builder lambda: the factory's
+/// owner (which provides <c>New&lt;T&gt;(tag)</c>), the element type and the tag.
+/// </summary>
+/// <remarks>Spike convention: the tag is the factory name in lower case (<c>Div</c> is <c>div</c>).</remarks>
+internal sealed class ElementShape(string owner, string elementType, string tag)
+{
+    public string Owner { get; } = owner;
+
+    public string ElementType { get; } = elementType;
+
+    public string Tag { get; } = tag;
 }

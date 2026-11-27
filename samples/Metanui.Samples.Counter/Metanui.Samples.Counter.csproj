@@ -2,10 +2,16 @@
   <!-- The DSL v1 sample: Counter and CounterList, rendered by samples/counter-web. -->
   <PropertyGroup>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- Spike: Builder (lambdas per element) or Flat (Solid-style). Set it here: Metano re-runs the
+         generator in its own workspace and does not see a `-p:` property, so -p changes only .NET. -->
+    <MetanuiBuildStyle Condition="'$(MetanuiBuildStyle)' == ''">Builder</MetanuiBuildStyle>
     <RootNamespace>Metanui.Samples.Counter</RootNamespace>
     <MetanoOutputDir>../../targets/js/metanui-samples-counter/src</MetanoOutputDir>
     <MetanoClean>true</MetanoClean>
   </PropertyGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="MetanuiBuildStyle" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Metano" />
     <PackageReference Include="Metano.Build.TypeScript" />

@@ -60,17 +60,28 @@ MUI0002 (unnamed/unknown component argument), MUI0003 (Render override in a non-
 Verification: `dotnet build` ok, .NET 185, Bun 221 (smoke extended with the Show hint).
 
 ## Phase 2: Flat Solid-style emission (measure)
-Status: Not started
+Status: Complete
 
-- [ ] Runtime primitives with an explicit parent (create element, append, dynamic text/attribute) so `Build`
+- [x] Runtime primitives with an explicit parent (create element, append, dynamic text/attribute) so `Build`
   needs no closure per element.
-- [ ] Back-end variant emitting flat code; compare emitted TS and the sample bundle against Phase 1.
+- [x] Back-end variant emitting flat code; compare emitted TS and the sample bundle against Phase 1.
 
 ### Verification Plan
 - Same tests green; bundle size and closure count compared and recorded.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-11-27. Runtime: `Builder.Append(parent, child)`, `Builder.Into(parent, body)`, `View.TextIn(parent,
+string | Func<string>)`, web `Html.New<T>(tag)`. IR: `ElementShape` (factory owner, element type, tag = factory
+name in lower case, a spike convention). `BuildEmitter` takes a `BuildStyle` (`Builder` | `Flat`) from the MSBuild
+property `MetanuiBuildStyle` (`CompilerVisibleProperty`); Flat emits detached elements in `{ }` blocks (sibling
+names may repeat), appends them, and wraps regions/components inside a flat element in `Builder.Into`. Both styles
+pass .NET 185 and Bun 221. Bench `bench/ui-mount/mount.ts` (fake DOM, mount + dispose 10,000 counters, 40
+samples, medians of 3 runs, alternated twice): Builder 15.7-30.6 ms, Flat 16.3-25.5 ms, overlapping: no
+measurable gain. Bundle: Flat +177 B min / +35 B gzip. Reason (likely): `Builder.Create` and `Builder.Append` do
+the same work, and a closure per element is cheap in JSC. Decision for the spike: default back to `Builder`; the
+generator's value is ergonomics, not speed. Finding: Metano re-runs the generator in its own MSBuildWorkspace and
+does not see `-p:` global properties, so a `-p:MetanuiBuildStyle` changed only the .NET output (the first bench
+compared Flat with Flat); the style must be set in the csproj.
 
 ## Phase 3: Razor editor check
 Status: Not started

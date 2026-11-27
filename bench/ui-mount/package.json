@@ -1,0 +1,12 @@
+{
+  "name": "metanui-bench-ui-mount",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "metano-runtime": "^4.1.0",
+    "metanui-fake-dom": "workspace:*",
+    "metanui-reactive": "workspace:*",
+    "metanui-samples-counter": "workspace:*",
+    "metanui-ui-web": "workspace:*"
+  }
+}

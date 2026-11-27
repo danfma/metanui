@@ -15,6 +15,15 @@ public static class CounterApp
     /// <returns>A handle that disposes the app and removes its nodes.</returns>
     public static IDisposable Start(HTMLElement container) => WebApp.Render(Build, container);
 
+    /// <summary>Spike bench: builds <paramref name="count" /> standalone counters.</summary>
+    public static void BuildCounters(int count)
+    {
+        for (var index = 0; index < count; index++)
+        {
+            Counter.Create(counter => counter.Label = "bench");
+        }
+    }
+
     /// <summary>Builds the app at the ambient insertion point.</summary>
     public static void Build()
     {

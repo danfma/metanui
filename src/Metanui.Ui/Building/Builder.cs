@@ -48,6 +48,22 @@ public static class Builder
     public static void Add(object node) => Target.Insert(node);
 
     /// <summary>
+    /// Appends <paramref name="child" /> as the last child of <paramref name="parent" />, through the
+    /// ambient port: the flat form that generated <c>Build</c> code uses instead of a builder lambda.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No builder is active.</exception>
+    public static void Append(object parent, object child) =>
+        Target.Port.Insert(parent, child, null);
+
+    /// <summary>
+    /// Runs <paramref name="body" /> with <paramref name="parent" /> as the insertion point, so a
+    /// region or a component inside a flat element lands at its end.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No builder is active.</exception>
+    public static void Into(object parent, Action body) =>
+        Run(Target.Port, parent, null, null, body);
+
+    /// <summary>
     /// Runs <paramref name="body" /> building into <paramref name="parent" /> before
     /// <paramref name="before" />, recording its top-level nodes in <paramref name="collector" />.
     /// </summary>

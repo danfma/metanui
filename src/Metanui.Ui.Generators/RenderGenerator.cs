@@ -23,10 +23,27 @@ public sealed class RenderGenerator : IIncrementalGenerator
 {
     private const string Ignore = "[global::Metano.Annotations.Ignore]";
 
-    public void Initialize(IncrementalGeneratorInitializationContext context) =>
-        context.RegisterSourceOutput(context.CompilationProvider, Generate);
+    public void Initialize(IncrementalGeneratorInitializationContext context)
+    {
+        var style = context.AnalyzerConfigOptionsProvider.Select(
+            static (options, _) =>
+                options.GlobalOptions.TryGetValue("build_property.MetanuiBuildStyle", out var value)
+                && value == "Flat"
+                    ? BuildStyle.Flat
+                    : BuildStyle.Builder
+        );
 
-    private static void Generate(SourceProductionContext context, Compilation compilation)
+        context.RegisterSourceOutput(
+            context.CompilationProvider.Combine(style),
+            static (output, input) => Generate(output, input.Left, input.Right)
+        );
+    }
+
+    private static void Generate(
+        SourceProductionContext context,
+        Compilation compilation,
+        BuildStyle style
+    )
     {
         var components = ComponentCatalog.From(compilation);
 
@@ -38,7 +55,7 @@ public sealed class RenderGenerator : IIncrementalGenerator
                 var declaration in tree.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>()
             )
             {
-                GenerateFor(context, model, components, declaration);
+                GenerateFor(context, model, components, declaration, style);
             }
         }
     }
@@ -47,7 +64,8 @@ public sealed class RenderGenerator : IIncrementalGenerator
         SourceProductionContext context,
         SemanticModel model,
         ComponentCatalog components,
-        ClassDeclarationSyntax declaration
+        ClassDeclarationSyntax declaration,
+        BuildStyle style
     )
     {
         var render = declaration
@@ -88,7 +106,7 @@ public sealed class RenderGenerator : IIncrementalGenerator
             declaration,
             type,
             components,
-            BuildEmitter.Emit(nodes, depth: 2)
+            BuildEmitter.Emit(nodes, depth: 2, style)
         );
 
         context.AddSource(

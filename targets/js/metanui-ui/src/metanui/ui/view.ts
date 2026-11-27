@@ -74,6 +74,35 @@ export class View {
     throw new Error("No matching overload for text");
   }
 
+  static textInObjectString(parent: Object, value: string): void {
+    Builder.append(parent, Builder.target.port.createText(value));
+  }
+
+  static textInObjectFuncOfString(parent: Object, value: () => string): void {
+    const port = Builder.target.port;
+    const node = port.createText("");
+    Builder.append(parent, node);
+    FusedBinding.start(() => port.setText(node, value()));
+  }
+
+  static textIn(parent: Object, value: string): void;
+  static textIn(parent: Object, value: () => string): void;
+  static textIn(...args: unknown[]): void {
+    if (args.length === 2 && isString(args[1])) {
+      View.textInObjectString(args[0] as Object, args[1] as string);
+
+      return;
+    }
+
+    if (args.length === 2 && typeof args[1] === "function") {
+      View.textInObjectFuncOfString(args[0] as Object, args[1] as () => string);
+
+      return;
+    }
+
+    throw new Error("No matching overload for textIn");
+  }
+
   static forItemsKeyRender<T, TKey>(items: () => IReadOnlyList<T>, key: (arg: T) => TKey, render: (obj: T) => void): void {
     ListRegion.start(items, key, render);
   }
