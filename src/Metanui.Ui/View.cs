@@ -132,7 +132,7 @@ public static class View
         where TComponent : Component<TComponent>, new()
     {
         Builder.RunRejectingChildren(build, component);
-        component.Render();
+        component.Build();
     }
 
     /// <summary>

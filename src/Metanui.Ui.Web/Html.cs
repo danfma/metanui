@@ -47,6 +47,29 @@ public static class Html
     /// <summary>Creates an <c>li</c>.</summary>
     public static void Li(Action<HTMLElement> build) => Create("li", build);
 
+    // Render-only text shortcuts (`P($"Count: {count.Value}")`): the generator rewrites them into the
+    // builder form above, so they never run and are never transpiled.
+
+    /// <summary>A <c>span</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    [Ignore]
+    public static void Span(string text) => throw RenderOnly();
+
+    /// <summary>A <c>p</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    [Ignore]
+    public static void P(string text) => throw RenderOnly();
+
+    /// <summary>An <c>h1</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    [Ignore]
+    public static void H1(string text) => throw RenderOnly();
+
+    /// <summary>An <c>h2</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    [Ignore]
+    public static void H2(string text) => throw RenderOnly();
+
+    /// <summary>An <c>li</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    [Ignore]
+    public static void Li(string text) => throw RenderOnly();
+
     // `class`: Builder.Create takes reference types only, and an interface constraint alone admits a
     // struct. Metano #842: TS drops the constraint.
     // Metano #846: a cast to a type parameter constrained to an [External] interface should lower to
@@ -54,4 +77,8 @@ public static class Html
     private static void Create<TElement>(string tagName, Action<TElement> build)
         where TElement : class, HTMLElement =>
         Builder.Create(Browser.Document.CreateElement(tagName).UnsafeCast<TElement>(), build);
+
+    [Ignore]
+    private static NotSupportedException RenderOnly() =>
+        new("Render-only shortcut: the Metanui generator rewrites it into Build.");
 }

@@ -1,3 +1,5 @@
+using Metano.Annotations;
+
 namespace Metanui.Ui;
 
 /// <summary>
@@ -33,13 +35,24 @@ public abstract class Component<TSelf>
     /// </summary>
     public Action? Content { get; set; }
 
-    /// <summary>Builds the component once, into the ambient insertion point.</summary>
+    /// <summary>
+    /// Builds the component once, into the ambient insertion point. Generated from <see cref="Render" />
+    /// by the Metanui generator, or written by hand.
+    /// </summary>
     /// <remarks>
-    /// A signal write in <c>Render</c> works at the top level but throws inside a <c>For</c> item or a
+    /// A signal write in <c>Build</c> works at the top level but throws inside a <c>For</c> item or a
     /// <c>Show</c> branch, which build inside a computation: use <c>Prop</c>/<c>Live</c>, or write in
     /// event handlers.
     /// </remarks>
-    public abstract void Render();
+    public abstract void Build();
+
+    /// <summary>
+    /// The declarative source of <see cref="Build" />: never executed and never transpiled. The
+    /// generator reads an override (in a <c>partial</c> class) and emits <see cref="Build" /> from it.
+    /// </summary>
+    /// <remarks>Until Metano #856, every override also carries <c>[Ignore]</c>.</remarks>
+    [Ignore]
+    protected virtual void Render() { }
 
     /// <summary>
     /// Creates the component, sets its props in <paramref name="build" />, and mounts it at the

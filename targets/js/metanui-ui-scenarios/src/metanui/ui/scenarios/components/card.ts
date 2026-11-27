@@ -30,7 +30,7 @@ export class Card extends Component<Card> {
     });
   }
 
-  override render(): void {
+  override build(): void {
     FakeViews.box((card: FakeElement) => {
       card.text = "card";
       FakeViews.labelBuild((title: FakeElement) => View.bindWrite(() => title.text = this.title.value));

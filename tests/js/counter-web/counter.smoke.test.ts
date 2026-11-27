@@ -39,6 +39,8 @@ const mountList = () => {
     list,
     rows: () => counters(list),
     summary: () => one(list, (node) => node.nodeName === "p").textContent,
+    // The list's own span (an if/else in Render, generated as Show), outside every counter row.
+    hint: () => one(list, (node) => node.nodeName === "span" && node.parentNode === list).textContent,
     add: () => click(list, "Add counter"),
   };
 };
@@ -64,9 +66,10 @@ test("the standalone counter counts and its label follows the field", async () =
 });
 
 test("the list adds counters in order and counts them", async () => {
-  const { rows, summary, add } = mountList();
+  const { rows, summary, hint, add } = mountList();
 
   expect(summary()).toBe("In list: 0");
+  expect(hint()).toBe("No counters yet");
 
   await add();
   await add();
@@ -74,6 +77,7 @@ test("the list adds counters in order and counts them", async () => {
 
   expect(rows().map(counterText)).toEqual(["#1: 0", "#2: 0", "#3: 0"]);
   expect(summary()).toBe("In list: 3");
+  expect(hint()).toBe("Counters keep their own state");
 });
 
 test("each counter keeps its own state and node while others come and go", async () => {
@@ -131,5 +135,5 @@ test("the list adds no wrapper element around its counters", async () => {
 
   const elements = list.childNodes.filter((child) => !child.nodeName.startsWith("#"));
 
-  expect(elements.map((child) => child.nodeName)).toEqual(["h2", "p", "button", "div", "div"]);
+  expect(elements.map((child) => child.nodeName)).toEqual(["h2", "p", "button", "span", "div", "div"]);
 });

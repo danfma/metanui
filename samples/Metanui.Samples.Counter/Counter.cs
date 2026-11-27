@@ -1,3 +1,4 @@
+using Metano.Annotations;
 using Metanui.Reactive;
 using Metanui.Ui;
 using Metanui.Ui.Web;
@@ -7,14 +8,15 @@ using static Metanui.Ui.Web.Html;
 namespace Metanui.Samples.Counter;
 
 /// <summary>One counter: a label, its own count, and a remove button when the parent handles it.</summary>
-public sealed class Counter : Component<Counter>
+public sealed partial class Counter : Component<Counter>
 {
     public Prop<string> Label { get; set; } = "";
 
     /// <summary>Read once by <see cref="Render" />: without it, the counter has no remove button.</summary>
     public Action? OnRemove { get; set; }
 
-    public override void Render()
+    [Ignore] // Metano #856: until Ignore is inherited from Component.Render.
+    protected override void Render()
     {
         var count = Reactivity.Signal(0);
         // Metano #849: `OnRemove is { } onRemove` on a delegate reports MS0045.
@@ -23,8 +25,7 @@ public sealed class Counter : Component<Counter>
         Div(row =>
         {
             row.ClassName = "counter";
-            // Label.Value is read inside Bind, so a live label re-renders when its source changes.
-            Span(label => Bind(() => label.TextContent = $"{Label.Value}: {count.Value}"));
+            Span($"{Label.Value}: {count.Value}");
 
             Button(minus =>
             {

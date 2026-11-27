@@ -26,7 +26,7 @@ export class Frame extends Component<Frame> {
     });
   }
 
-  override render(): void {
+  override build(): void {
     FakeViews.labelText("before");
     this.content?.();
     FakeViews.labelText("after");
