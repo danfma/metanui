@@ -32,6 +32,12 @@ internal static class GeneratorHarness
 
             [Ignore, RenderOnly]
             public static void Label(string text) => throw new RenderOnlyException();
+
+            [Ignore, RenderOnly]
+            public static System.IDisposable Box(out Element element) => throw new RenderOnlyException();
+
+            [Ignore, RenderOnly]
+            public static System.IDisposable Box() => throw new RenderOnlyException();
         }
         """;
 
@@ -122,7 +128,9 @@ internal sealed record GeneratorRun(GeneratorDriverRunResult Result, Compilation
         Output
             .GetDiagnostics()
             .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
-            .Where(diagnostic => diagnostic.Location.SourceTree is { } tree && Result.GeneratedTrees.Contains(tree))
+            .Where(diagnostic =>
+                diagnostic.Location.SourceTree is { } tree && Result.GeneratedTrees.Contains(tree)
+            )
             .Select(diagnostic => diagnostic.ToString());
 
     /// <summary>The generated code with each line trimmed, for indentation-free assertions.</summary>

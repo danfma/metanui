@@ -34,6 +34,8 @@ internal sealed class RenderReader(
     /// <summary>The builder-lambda parameters in scope: an assignment to one of their properties is a binding.</summary>
     private readonly Stack<string> _elements = new();
 
+    private int _nextScope;
+
     /// <summary>A jump nested in two lifted bodies (an if inside a foreach) is reported once.</summary>
     private readonly HashSet<StatementSyntax> _reportedJumps = [];
 
@@ -78,6 +80,9 @@ internal sealed class RenderReader(
 
         return statement switch
         {
+            UsingStatementSyntax { Expression: InvocationExpressionSyntax call } scope
+                when _calls.Classify(call).Kind == RenderCallKind.ScopedElement =>
+                ReadScopedElement(scope, call),
             ForEachStatementSyntax loop => ReadForEach(loop),
             IfStatementSyntax branch => ReadIf(branch),
             _ => Unsupported(statement),
@@ -135,6 +140,35 @@ internal sealed class RenderReader(
         _elements.Pop();
 
         return new ElementNode(call.Expression.ToString(), parameter.Text, body);
+    }
+
+    /// <summary>
+    /// Spike: <c>using (Box(out var box)) { ... }</c> is <c>Box(box =&gt; { ... })</c>; without an
+    /// <c>out</c> variable the builder parameter gets a fresh name.
+    /// </summary>
+    private ElementNode ReadScopedElement(
+        UsingStatementSyntax scope,
+        InvocationExpressionSyntax call
+    )
+    {
+        _readCalls.Add(call);
+
+        var declared = call
+            .ArgumentList.Arguments.Select(argument => argument.Expression)
+            .OfType<DeclarationExpressionSyntax>()
+            .Select(declaration => declaration.Designation)
+            .OfType<SingleVariableDesignationSyntax>()
+            .Select(designation => designation.Identifier)
+            .FirstOrDefault();
+        var variable = declared == default ? $"__scope{_nextScope++}" : declared.Text;
+
+        _elements.Push(declared == default ? variable : declared.ValueText);
+
+        var body = ReadEmbedded(scope.Statement);
+
+        _elements.Pop();
+
+        return new ElementNode(call.Expression.ToString(), variable, body);
     }
 
     private RenderNode ReadComponent(InvocationExpressionSyntax call, ComponentShape shape)

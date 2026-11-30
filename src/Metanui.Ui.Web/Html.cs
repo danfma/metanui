@@ -81,6 +81,26 @@ public static class Html
     [RenderOnly]
     public static void Li(string text) => throw new RenderOnlyException();
 
+    // Spike (using scope): `using (Div(out var row)) { row.ClassName = "x"; Span("y"); }` or
+    // `using (Div()) { ... }` in Render; the generator rewrites the scope into the builder form.
+
+    /// <summary>A <c>div</c> scope for <c>Render</c> only: its block builds the children.</summary>
+    [Ignore, RenderOnly]
+    public static IDisposable Div(out HTMLElement element) => throw new RenderOnlyException();
+
+    /// <summary>A <c>div</c> scope for <c>Render</c> only, with no element reference.</summary>
+    [Ignore, RenderOnly]
+    public static IDisposable Div() => throw new RenderOnlyException();
+
+    /// <summary>A <c>section</c> scope for <c>Render</c> only.</summary>
+    [Ignore, RenderOnly]
+    public static IDisposable Section(out HTMLElement element) => throw new RenderOnlyException();
+
+    /// <summary>A <c>button</c> scope for <c>Render</c> only.</summary>
+    [Ignore, RenderOnly]
+    public static IDisposable Button(out HTMLButtonElement element) =>
+        throw new RenderOnlyException();
+
     // `class`: Builder.Create takes reference types only, and an interface constraint alone admits a
     // struct. Metano #842: TS drops the constraint.
     // Metano #846: a cast to a type parameter constrained to an [External] interface should lower to

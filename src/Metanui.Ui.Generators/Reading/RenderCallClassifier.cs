@@ -76,6 +76,11 @@ internal sealed class RenderCallClassifier(SemanticModel model, CancellationToke
 
     private static RenderCall ClassifyBound(InvocationExpressionSyntax call, IMethodSymbol method)
     {
+        if (IsElementScope(method))
+        {
+            return RenderCall.Of(RenderCallKind.ScopedElement);
+        }
+
         if (IsTextShortcut(call, method))
         {
             return RenderCall.Of(RenderCallKind.TextElement);
@@ -130,6 +135,17 @@ internal sealed class RenderCallClassifier(SemanticModel model, CancellationToke
     private static bool IsTextShortcut(InvocationExpressionSyntax call, IMethodSymbol method) =>
         SingleArgument(call) is not (null or LambdaExpressionSyntax)
         && MetanuiSymbols.IsRenderOnly(method)
+        && HasBuilderOverload(method);
+
+    /// <summary>
+    /// Spike: a render-only overload that returns a scope and takes nothing or the element as an
+    /// <c>out</c> parameter, next to a builder overload (<c>Box(out Element box)</c>, <c>Box()</c>).
+    /// </summary>
+    private static bool IsElementScope(IMethodSymbol method) =>
+        !method.ReturnsVoid
+        && MetanuiSymbols.IsRenderOnly(method)
+        && method.Parameters.All(parameter => parameter.RefKind == RefKind.Out)
+        && method.Parameters.Length <= 1
         && HasBuilderOverload(method);
 
     private static bool IsViewText(InvocationExpressionSyntax call, IMethodSymbol method) =>

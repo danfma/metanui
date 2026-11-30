@@ -14,6 +14,9 @@ internal enum RenderCallKind
     /// <summary>A render-only text shortcut: <c>Label("x")</c>.</summary>
     TextElement,
 
+    /// <summary>Spike: a render-only element scope, <c>using (Box(out var box)) { ... }</c>.</summary>
+    ScopedElement,
+
     /// <summary>A text node: <c>View.Text(...)</c>.</summary>
     Text,
 
@@ -53,7 +56,11 @@ internal sealed class RenderCall
 
     /// <summary>The call would throw or do nothing if it ran as written, so it must be rewritten.</summary>
     public bool MustBeRewritten =>
-        Kind is RenderCallKind.TextElement or RenderCallKind.Component or RenderCallKind.RenderOnly;
+        Kind
+            is RenderCallKind.TextElement
+                or RenderCallKind.ScopedElement
+                or RenderCallKind.Component
+                or RenderCallKind.RenderOnly;
 
     public static RenderCall Of(RenderCallKind kind) => new(kind, null, null);
 

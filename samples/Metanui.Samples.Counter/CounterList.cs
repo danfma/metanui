@@ -19,17 +19,17 @@ public sealed partial class CounterList : Component<CounterList>
     [Ignore] // Metano #856: until Ignore is inherited from Component.Render.
     protected override void Render()
     {
-        Section(section =>
+        using (Section(out var section))
         {
             section.ClassName = "counter-list";
             H2("Counters");
             P($"In list: {_entries.Value.Count}");
 
-            Button(add =>
+            using (Button(out var add))
             {
                 add.TextContent = "Add counter";
                 add.OnClick(AddCounter);
-            });
+            }
 
             // A hint that exercises Show: a condition on reactive state becomes Show, which swaps
             // the branch when it changes.
@@ -46,7 +46,7 @@ public sealed partial class CounterList : Component<CounterList>
             {
                 Counter(label: $"#{entry.Id}", onRemove: () => RemoveCounter(entry.Id));
             }
-        });
+        }
     }
 
     // Metano #782: local functions are not transpiled, so these are private methods.
