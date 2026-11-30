@@ -33,7 +33,8 @@ Context:
   - Never hand-edit `targets/js/*/src`. Commit messages end with
     `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
   - Work on branch `feat/render-generator`; fast-forward `main` once each phase is green and reviewed,
-    except Phase 1, which merges together with Phase 2 (alone it leaves `Render` without a generator).
+    except Phases 1 to 3, which merge together (Phase 1 alone leaves `Render` without a generator, and
+    Phase 2 alone accepts a `KeyedBy` it cannot rewrite).
 
 ## Phase 1: Runtime surface
 Status: Complete
@@ -79,38 +80,29 @@ renaming `RenderKeys` (bob; the name says what it holds), and a Phase 1 generato
 Phase 2, which adds MUI0004 for a missing `[Ignore]`).
 
 ## Phase 2: Generator with tests
-Status: Not started
+Status: Complete
 
-- [ ] `src/Metanui.Ui.Generators`: netstandard2.0, Microsoft.CodeAnalysis.CSharp 4.14.0,
-  `EnforceExtendedAnalyzerRules`, `IsRoslynComponent`. Add it to `Metanui.slnx` and to Central Package
-  Management. Port the spike's front-end (`RenderReader`, `ReactiveReads`, `ComponentCatalog`), IR
-  (`RenderNode`) and Builder back-end (`BuildEmitter` without styles).
-- [ ] Incremental pipeline:
-  - one `CreateSyntaxProvider` per class declaration that has an `override` of a parameterless `Render`;
-  - the transform reads the class into an equatable model (strings and equatable arrays, no symbols or
-    syntax);
-  - the component catalog is its own equatable provider, combined in;
-  - editing one component regenerates only that component, unless the catalog changes.
-- [ ] Component stubs: emit only the components the `Render` calls (the spike emitted every component), and
-  emit them once per partial.
-- [ ] Diagnostics:
-  - MUI0001: a `while`/`for`/`do`/`switch` that builds nodes.
-  - MUI0002: an unnamed or unknown component argument.
-  - MUI0003: a `Render` override in a non-`partial` class.
-  - MUI0004: a `Render` override without `[Ignore]` (needed until Metano #856).
-  - MUI0005: a node call (element, text, component) inside a lambda that is not a builder lambda, which the
-    generator cannot see.
-  - MUI0007: a `Render`-only stub (`Html` text shortcuts, `KeyedBy`) called outside a `Render` override,
-    which would throw `RenderOnlyException` at run time.
-  - Document each one in `docs/design/0002-dsl-binding.md`.
-- [ ] `tests/Metanui.Ui.Generators.Tests` (TUnit, like the other test projects):
-  - run the generator over inline sources;
-  - assert the emitted `Build`: static vs dynamic text, assignment, component prop, static `if`, dynamic
-    `if` with and without `else`, `foreach`, nested elements, setup statements kept in order;
-  - assert each diagnostic;
-  - assert incrementality: editing an unrelated file reuses the cached output (tracked step reasons).
-- [ ] Wire the generator into `samples/Metanui.Samples.Counter` as an analyzer reference, and document how a
-  consumer project references it.
+- [x] `src/Metanui.Ui.Generators`: netstandard2.0, Microsoft.CodeAnalysis.CSharp 4.14.0,
+  `EnforceExtendedAnalyzerRules`, `IsRoslynComponent`, analyzer release tracking. In `Metanui.slnx` and
+  Central Package Management. Front-end `Reading` (`RenderReader`, `RenderCallClassifier`,
+  `ReactiveReads`, `ComponentShape`, `PartialShapeReader`, `LiftedBodyJumps`, `MetanuiSymbols`), IR `Ir`
+  (`RenderNode`, `PartialShape`), back-end `Emitting` (`BuildEmitter`, `PartialWriter`, no Roslyn types),
+  `Equality` (equatable pipeline data), `Pipeline` (composition), `Analysis` (MUI0007).
+- [x] Incremental pipeline (built differently from the first draft of this item): one
+  `CreateSyntaxProvider` per class declaring `override Render()`; the transform reads the class and emits
+  its partial into an equatable `RenderUnit` (hint name, source, equatable diagnostics). No catalog
+  provider: a component call is resolved by looking the name up as a type at the call. Roslyn reruns the
+  transform on every compilation change (so an edit to a called component reaches the caller's stub) and
+  emits nothing when the unit compares equal.
+- [x] Component stubs: only the components the `Render` calls, once per partial, throwing
+  `RenderOnlyException`.
+- [x] Diagnostics MUI0001-MUI0014 (MUI0006 belongs to Phase 3), each documented in
+  `docs/design/0002-dsl-binding.md`, section "Render generator (in progress)".
+- [x] `tests/Metanui.Ui.Generators.Tests` (TUnit): emission (every output must also compile), each
+  diagnostic, incrementality (an unrelated edit is not `Modified`; an edit to a called component updates
+  the caller's stub).
+- [x] Wire the generator into `samples/Metanui.Samples.Counter` as an analyzer reference; the consumer
+  reference is documented in 0002.
 
 ### Verification Plan
 - `dotnet test tests/Metanui.Ui.Generators.Tests` is green, and every case and diagnostic listed above is
@@ -119,22 +111,43 @@ Status: Not started
   `EmitCompilerGeneratedFiles`.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-11-30 (merged with Phases 1 and 3). The generator reads each `Render` override in the
+transform of one `CreateSyntaxProvider` and emits the whole partial into an equatable `RenderUnit`;
+calls are classified once (`RenderCallClassifier`), and the reader marks every call it turns into a node,
+so any other render-only call is a diagnostic instead of code that throws or does nothing. `Build` calls
+`global::Metanui.Ui.View.*`; copied usings keep their namespace scope; containers keep their keyword and
+type parameters; stubs throw. `[RenderOnly]` (new, `Metanui.Ui`) marks the members only `Render` may call;
+the analyzer reports MUI0007 for calls and method groups elsewhere.
+
+Review: compiler-man found nine Majors in the first draft, each reproduced with a probe harness (unread
+render-only calls in `try`/blocks, jumps out of lifted bodies, keyword properties, namespace usings,
+`View` names captured by user members, every assignment becoming `Bind`, recursive and generic
+components, non-list `foreach` sources) and, in round two, a silent conversion of an explicitly typed
+`foreach` variable. All fixed with tests; bob, backend and architecture approved after the restructure
+(Emitting has no Roslyn types; `Equality` breaks the Reading/Pipeline cycle; names in `RuntimeNames`).
+Deferred, listed as known limits in 0002: children of a called component (`content:`), indexer writes,
+`nameof`, `out var` in a dynamic condition, `#line`, alias calls, the stub hiding `X.Create`.
+
+Verification: `dotnet build` 0 warnings; generator tests 37 (emission tests assert that the output
+compiles with no warning in generated code); .NET 223; Bun 222.
 
 ## Phase 3: Keyed `foreach`
-Status: Not started
+Status: Complete (done with Phase 2, so no `KeyedBy` reaches `main` unsupported)
 
-- [ ] The front-end recognises `foreach (var x in source.KeyedBy(key))` and records the key in the
+- [x] The front-end recognises `foreach (var x in source.KeyedBy(key))` and records the key in the
   `ForEachNode`. The back-end emits `For(() => source, key, x => ...)`.
-- [ ] `KeyedBy` anywhere other than the source of a `foreach` that builds nodes is diagnostic MUI0006.
-- [ ] Generator tests cover the keyed emission and MUI0006. Add a scenario showing that a list rebuilt from
-  new instances keeps each row's state when keyed and loses it when unkeyed.
+- [x] `KeyedBy` anywhere other than the source of a `foreach` that builds nodes is diagnostic MUI0006.
+- [x] Generator tests cover the keyed emission and MUI0006. The runtime scenario "keyed for keeps an item
+  whose record changes" (`ForScenarios`) already shows that a keyed list keeps a row across new
+  instances; no new scenario.
 
 ### Verification Plan
 - The generator tests and the new scenario are green on .NET (`dotnet test`) and on Bun (`bun test`).
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-11-30. `foreach (var x in source.KeyedBy(key))` becomes `For(() => source, key, x => ...)`;
+`KeyedBy` anywhere else, including a bare statement, is MUI0006. An unkeyed `foreach` over nullable items
+is MUI0014 (the item is its own key). Tests: keyed emission, MUI0006 (two forms), MUI0014.
 
 ## Phase 4: Sample, smoke and docs
 Status: Not started

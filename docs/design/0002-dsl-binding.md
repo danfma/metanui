@@ -72,6 +72,51 @@ Section(section =>
 
 Avalonia, WebIDL-generated DOM types, context, analyzers, `ReactiveList<T>`, interpolated-template binding (`Bind($"Count: {count}")`; Metano 4.1.0 fixed #828, so this is now a design decision, not a blocker), the read abstraction over `Signal`/`Computed`, and js-framework-benchmark.
 
+## Render generator (in progress)
+
+Plan: [`plans/render-generator.md`](../../plans/render-generator.md). A component writes a declarative `Render()` override; `Metanui.Ui.Generators` compiles it into `Build()` over the API above. The record of the spike behind it is in "Spike: render generator".
+
+A consumer project references the generator as an analyzer:
+
+```xml
+<ProjectReference
+  Include="../../src/Metanui.Ui.Generators/Metanui.Ui.Generators.csproj"
+  OutputItemType="Analyzer"
+  ReferenceOutputAssembly="false"
+/>
+```
+
+Members only `Render` may call carry `[RenderOnly]` and `[Ignore]`: the `Html` text shortcuts, `RenderKeys.KeyedBy`, and the stub the generator emits for each component a `Render` calls as a function. They throw `RenderOnlyException` if they run; Metano refuses a call to them from transpiled code (MS0013).
+
+| Id | Reported by | When |
+|----|-------------|------|
+| MUI0001 | generator | a statement other than an expression, `if`, `foreach` or local declaration builds nodes (`for`, `while`, `try`, a bare block, a deconstructing `foreach`) |
+| MUI0002 | generator | a component call has an unnamed argument, or one that names no settable property |
+| MUI0003 | generator | the component, or a type it is nested in, is not `partial` |
+| MUI0004 | generator | a `Render` override lacks `[Ignore]` (Metano #856: not inherited yet) |
+| MUI0005 | generator | a render-only call sits in code copied as written (a lambda the generator does not read, a local declaration), so it would throw or do nothing |
+| MUI0006 | generator | `KeyedBy` is used anywhere but as the source of a node-building `foreach` |
+| MUI0007 | analyzer | a render-only member is called, or converted to a delegate, outside a component's `Render` override |
+| MUI0008 | generator | a `return`, `break`, `continue`, `goto` or `yield` leaves the body of a `foreach` or of a dynamic `if` (that body runs as a lambda) |
+| MUI0009 | generator | a component calls itself as a function (write `X.Create(...)`) |
+| MUI0010 | generator | a generic component is called as a function (write `X<T>.Create(...)`) |
+| MUI0011 | generator | the source of a node-building `foreach` is not an `IReadOnlyList<T>` (materialise it, for example with `ToList()`) |
+| MUI0012 | generator | `Render` contains a preprocessor directive, which the statement-by-statement rewrite cannot keep |
+| MUI0013 | generator | a `foreach` variable has an explicit type that converts each item (`foreach (double d in ints)`); `For` would pass the item's own type |
+| MUI0014 | generator | the items of an unkeyed `foreach` may be null, so they cannot be their own keys (use `KeyedBy`) |
+
+The rules the generator applies:
+
+- **Bindings.** An expression is dynamic when it reads `Value` of a `Signal`, `Computed` or `Prop` outside a lambda (plain, `?.Value`, or a property pattern); a read inside a called method is not seen. A dynamic write to a property of a builder-lambda parameter (`box.Text = ...`) becomes `Bind`; any other assignment is copied as written. Dynamic text becomes `Text(() => ...)`, and a dynamic value for a `Prop<T>` property of a called component becomes `Live(...)`.
+- **Control flow.** An `if` on reactive state becomes `Show` (the `else`, or an `else if`, is its other branch); an `if` on anything else stays an `if`. A `foreach` that builds nodes always becomes `For`, keyed by the item or by `KeyedBy(key)`.
+- **Generated code.** `View` members are called fully qualified, so a component member named `Show` or `Text` cannot capture them. Copied usings keep their scope (a using inside a namespace stays inside it). The file enables nullable annotations only: copied code keeps its warnings in `Render`, not twice. A component stub throws `RenderOnlyException`.
+
+Known limits, for the next round:
+
+- **Children of a called component.** `Card(content: () => { Label("x"); })` is MUI0005: the generator does not read a `Content` lambda as a render body, so children are written with the builder API or the component is mounted with `Card.Create(...)`.
+- **Not rewritten:** an indexer write (`box.Attributes["x"] = ...`) never becomes a binding; `nameof(signal.Value)` counts as a reactive read; an `out var` declared in a dynamic `if` condition is out of scope in the branches.
+- **Tooling:** no `#line` mapping, so an error in copied code is reported in `Render` and again in the `.g.cs`; a component called through a `using` alias is not recognised; once `Render` calls `Card(...)`, the name `Card` in an expression elsewhere in that class binds to the stub method (write `global::...Card` there).
+
 ## Decisions taken
 
 ### The root as an object

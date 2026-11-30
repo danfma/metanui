@@ -54,26 +54,31 @@ public static class Html
     /// <summary>A <c>span</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
     /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
     [Ignore]
+    [RenderOnly]
     public static void Span(string text) => throw new RenderOnlyException();
 
     /// <summary>A <c>p</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
     /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
     [Ignore]
+    [RenderOnly]
     public static void P(string text) => throw new RenderOnlyException();
 
     /// <summary>An <c>h1</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
     /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
     [Ignore]
+    [RenderOnly]
     public static void H1(string text) => throw new RenderOnlyException();
 
     /// <summary>An <c>h2</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
     /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
     [Ignore]
+    [RenderOnly]
     public static void H2(string text) => throw new RenderOnlyException();
 
     /// <summary>An <c>li</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
     /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
     [Ignore]
+    [RenderOnly]
     public static void Li(string text) => throw new RenderOnlyException();
 
     // `class`: Builder.Create takes reference types only, and an interface constraint alone admits a

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the render generator and its analyzer over inline sources. -->
+  <PropertyGroup>
+    <RootNamespace>Metanui.Ui.Generators.Tests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Metanui.Ui.Generators/Metanui.Ui.Generators.csproj" />
+    <!-- The sources under test compile against the real runtime. -->
+    <ProjectReference Include="../../src/Metanui.Ui/Metanui.Ui.csproj" />
+  </ItemGroup>
+</Project>

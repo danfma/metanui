@@ -20,6 +20,7 @@ public static class RenderKeys
     /// <c>using static Metanui.Ui.View;</c>.
     /// </remarks>
     /// <exception cref="RenderOnlyException">Always: it only exists for the generator to read.</exception>
+    [RenderOnly]
     public static IReadOnlyList<T> KeyedBy<T, TKey>(this IReadOnlyList<T> items, Func<T, TKey> key)
         where TKey : notnull => throw new RenderOnlyException();
 }
