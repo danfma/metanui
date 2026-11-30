@@ -4,6 +4,8 @@
 
 Accepted, 2026-11-27: option H (section "Design (v1)"), chosen after eight shapes were prototyped (spike sections at the end). Implementation plan: [`plans/dsl-v1.md`](../../plans/dsl-v1.md). The sections after "Design (v1)" are the earlier stub (decisions, open questions) and the spike record the design argues from; where they disagree with "Design (v1)", "Design (v1)" wins.
 
+Direction, 2026-11-30: authoring moves to a declarative `Render()` compiled by a source generator into the imperative `Build()` (option D; see "Spike: render generator"). Option H stays as the runtime API the generated code calls. A real plan is pending.
+
 ## Design (v1)
 
 Scope: a keyed `Map` in the reactive core, the platform-neutral UI layer, the web adapter with a hand-written subset of the DOM, and a `Counter`/`CounterList` sample.
@@ -243,6 +245,42 @@ Other findings:
 - Metano 4.0.2 (#804) shrank the whole gallery bundle from 55,503 to 51,618 bytes minified (13,000 to 12,713 gzipped), all of it from options A and D; the other variants emit the same code.
 - Strict `tsc` over the spike output fails on two Metano defects that 4.0.1 already had: a cross-project reference to an `[External]` interface emits `import type` from a subpath the referenced package does not export (#826), and `$runtimeType` assigns a class with a private constructor to `ClassType<T>`'s public `ctor` (#827). Bun erases the type import, so the bundle works.
 - The spike's `Part.AttachTo(HTMLElement)` is DOM-bound. The real layering puts a platform-neutral renderer port under the DSL (see "Layering").
+
+## Spike: render generator (2026-11-27)
+
+Branch `spike/render-generator` (not merged; plan and recap in `plans/spike-render-generator.md` on that branch). Question: can a Roslyn source generator turn a declarative `Render()` into the imperative `Build()` of option H, on .NET and, through Metano, on the web? Answer: yes. The maintainer chose option D on 2026-11-30.
+
+Option D, as written in the spike's `CounterList`:
+
+```csharp
+[Ignore] // Metano #856: until Ignore is inherited from Component.Render.
+protected override void Render()
+{
+    Section(section =>
+    {
+        section.ClassName = "counter-list";
+        P($"In list: {_entries.Value.Count}");   // dynamic: becomes Text(() => ...)
+
+        if (_entries.Value.Count == 0)            // dynamic condition: becomes Show(...)
+            Span("No counters yet");
+        else
+            Span("Counters keep their own state");
+
+        foreach (var entry in _entries.Value)     // becomes For(...), keyed by the item
+            Counter(label: $"#{entry.Id}", onRemove: () => RemoveCounter(entry.Id));
+    });
+}
+```
+
+- `Component<TSelf>` gets an abstract `Build()` (what `View.Mount` calls) and an `[Ignore] protected virtual void Render()` (the declarative source). The generator emits `Build` into a `{Type}.Build.g.cs` partial; hand-written components may still override `Build`.
+- The generator is split front-end (C# `Render` reader) → IR (render nodes) → back-end (calls into the runtime API), so another front-end (Razor, or a language of our own) can be added later without touching the back-end.
+- Dynamic rule: an expression is dynamic when it reads `.Value` of a `Signal`, `Computed` or `Prop` outside a lambda. A dynamic assignment becomes `Bind`, dynamic text becomes `Text(() => ...)`, a dynamic component prop becomes `Live(...)`; static expressions are written once. A dynamic `if` becomes `Show` (the `else` is its other branch); a static `if` stays an `if`. A `foreach` that builds nodes becomes an item-keyed `For`.
+- Components are called as functions with named arguments. The generator emits a never-called `[Ignore]` stub per component into each consuming partial (class members win over namespace types in name lookup), so the call gets completion and type checks; the generated `Build` calls `global::...Counter.Create`.
+- Diagnostics: MUI0001 (a `while`/`for`/`do`/`switch` that builds nodes), MUI0002 (an unnamed or unknown component argument), MUI0003 (a `Render` override in a non-`partial` class).
+- Metano 4.1.0 transpiles the generated `.g.cs`; the `[Ignore]`d `Render`, the text-shortcut stubs (`Html.Span(string)`, ...) and the component stubs are not emitted, and Metano does not flag stub calls inside the ignored `Render`. `[Ignore]` is not inherited yet, so every override repeats it (Metano #856). Metano re-runs generators in its own workspace and does not see MSBuild `-p:` properties (#857); generator options go in the project file.
+- A flat, Solid-style emission (detached elements, explicit parent, no closure per element) was measured against the builder emission on a fake DOM (mount and dispose 10,000 counters): no measurable difference, and the bundle grew 177 bytes. The back-end targets the builder API; the generator's value is ergonomics, not speed.
+- Not validated: Razor as a front-end (editor check projects in `spikes/razor-editor` on the branch). Deferred: a TSRX-like language of our own; the parser is weeks of work, but editor support for embedded C# needs a projection language server, and C# has no Volar equivalent.
+- Open for the real plan: an incremental pipeline keyed per component (the spike reprocesses the whole compilation), the `foreach` key syntax, the element tag convention, the supported `Render` subset, generator tests, and web debugging (no source maps, so it lands in the generated `Build`).
 
 ## Inputs
 

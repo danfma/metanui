@@ -21,7 +21,7 @@ New packages and folders (all under the `Metanui.*` .NET names, npm packages gen
 
 ### Repo and PRs
 
-The repo is public at github.com/danfma/metanui. PRs #1 (reactive core) and #2 (Metano 3.2.0) are merged into `main`. PR #3 (Metano 4.0.0 and the effect handle) is merged; the counter spike is on `main` (`spikes/`). The DSL-shapes spike is on branch `spike/dsl-shapes`, with its findings in `docs/design/0002-dsl-binding.md`. PR #4 (Metano 4.0.1) is merged; Metano 4.0.2, 4.0.3 (with a hardened `scripts/update-metano.sh`) and 4.1.0 are on `main`. DSL v1 is merged into `main` (plan and recap in `plans/dsl-v1.md`); the spike code stays on `spike/dsl-shapes` as reference.
+The repo is public at github.com/danfma/metanui. PRs #1 (reactive core) and #2 (Metano 3.2.0) are merged into `main`. PR #3 (Metano 4.0.0 and the effect handle) is merged; the counter spike is on `main` (`spikes/`). The DSL-shapes spike is on branch `spike/dsl-shapes`, with its findings in `docs/design/0002-dsl-binding.md`. PR #4 (Metano 4.0.1) is merged; Metano 4.0.2, 4.0.3 (with a hardened `scripts/update-metano.sh`) and 4.1.0 are on `main`. DSL v1 is merged into `main` (plan and recap in `plans/dsl-v1.md`); the spike code stays on `spike/dsl-shapes` as reference. The render generator spike (option D, a declarative `Render` compiled into `Build`) is closed on branch `spike/render-generator`, not merged; its record is in `docs/design/0002-dsl-binding.md`.
 
 ### Benchmark summary
 
@@ -74,6 +74,7 @@ Parked for a follow-up; it predates the Metano 3.2 branch (reproduced on 2150c1e
 
 ## Next steps
 
+0. **Render generator (option D), accepted 2026-11-30:** write the real plan from the spike record in `docs/design/0002-dsl-binding.md` ("Spike: render generator"), reusing the spike code on `spike/render-generator` after review. Ask the maintainer how it ranks against the DSL v1 follow-ups below.
 1. **DSL v1 follow-ups** (what the final review left open; none blocks the merge). Do the first item of the first group first.
    - **Correctness:**
      - `RenderedView` catch: a cleanup error thrown by `Dispose` masks the user's exception (do this first);
