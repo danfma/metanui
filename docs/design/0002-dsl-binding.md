@@ -4,7 +4,7 @@
 
 Accepted, 2026-11-27: option H (section "Design (v1)"), chosen after eight shapes were prototyped (spike sections at the end). Implementation plan: [`plans/dsl-v1.md`](../../plans/dsl-v1.md). The sections after "Design (v1)" are the earlier stub (decisions, open questions) and the spike record the design argues from; where they disagree with "Design (v1)", "Design (v1)" wins.
 
-Direction, 2026-11-30: authoring moves to a declarative `Render()` compiled by a source generator into the imperative `Build()` (option D; see "Spike: render generator"). Option H stays as the runtime API the generated code calls. A real plan is pending.
+Direction, 2026-11-30: authoring moves to a declarative `Render()` compiled by a source generator into the imperative `Build()` (option D; see "Spike: render generator"). Option H stays as the runtime API the generated code calls, and hand-written `Build` stays supported. Delivered: section "Render generator (v2)", plan [`plans/render-generator.md`](../../plans/render-generator.md).
 
 ## Design (v1)
 
@@ -72,11 +72,46 @@ Section(section =>
 
 Avalonia, WebIDL-generated DOM types, context, analyzers, `ReactiveList<T>`, interpolated-template binding (`Bind($"Count: {count}")`; Metano 4.1.0 fixed #828, so this is now a design decision, not a blocker), the read abstraction over `Signal`/`Computed`, and js-framework-benchmark.
 
-## Render generator (in progress)
+## Render generator (v2)
 
 Plan: [`plans/render-generator.md`](../../plans/render-generator.md). A component writes a declarative `Render()` override; `Metanui.Ui.Generators` compiles it into `Build()` over the API above. The record of the spike behind it is in "Spike: render generator".
 
-A consumer project references the generator as an analyzer:
+The sample's `CounterList`, written as `Render` (abridged: the add button is left out; each comment names what the generator emits for the line below it):
+
+```csharp
+[Ignore] // Metano #856: until Ignore is inherited from Component.Render.
+protected override void Render()
+{
+    Section(section =>
+    {
+        section.ClassName = "counter-list";
+        H2("Counters");
+
+        // Text(() => ...): the text follows the list.
+        P($"In list: {_entries.Value.Count}");
+
+        // Show(...): the branch swaps when the condition changes.
+        if (_entries.Value.Count == 0)
+        {
+            Span("No counters yet");
+        }
+        else
+        {
+            Span("Counters keep their own state");
+        }
+
+        // For(..., entry => entry.Id, ...): one counter per entry, kept while its key stays.
+        foreach (var entry in _entries.Value.KeyedBy(entry => entry.Id))
+        {
+            Counter(label: $"#{entry.Id}", onRemove: () => RemoveCounter(entry.Id));
+        }
+    });
+}
+```
+
+The `[Ignore]` on each override goes away when Metano #856 ships (Ignore inherited from `Component.Render`).
+
+A component that writes `Render` is `partial` and carries `[Ignore]` on the override; the generator adds `Build` in `{Type}.Build.g.cs`, which Metano transpiles like any other source. A consumer project references the generator as an analyzer:
 
 ```xml
 <ProjectReference

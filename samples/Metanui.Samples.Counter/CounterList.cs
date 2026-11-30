@@ -1,13 +1,14 @@
+using Metano.Annotations;
 using Metanui.Reactive;
 using Metanui.Ui;
 using Metanui.Ui.Web;
-using static Metanui.Ui.View;
 using static Metanui.Ui.Web.Html;
 
 namespace Metanui.Samples.Counter;
 
 /// <summary>Adds counters on demand; each one keeps its state while others come and go.</summary>
-public sealed class CounterList : Component<CounterList>
+/// <remarks><c>Build</c> is generated from <see cref="Render" /> (Metanui.Ui.Generators).</remarks>
+public sealed partial class CounterList : Component<CounterList>
 {
     private readonly Signal<IReadOnlyList<CounterEntry>> _entries = Reactivity.Signal<
         IReadOnlyList<CounterEntry>
@@ -15,12 +16,14 @@ public sealed class CounterList : Component<CounterList>
 
     private int _nextId = 1;
 
-    public override void Build() =>
+    [Ignore] // Metano #856: until Ignore is inherited from Component.Render.
+    protected override void Render()
+    {
         Section(section =>
         {
             section.ClassName = "counter-list";
-            H2(heading => heading.TextContent = "Counters");
-            P(summary => Bind(() => summary.TextContent = $"In list: {_entries.Value.Count}"));
+            H2("Counters");
+            P($"In list: {_entries.Value.Count}");
 
             Button(add =>
             {
@@ -28,17 +31,23 @@ public sealed class CounterList : Component<CounterList>
                 add.OnClick(AddCounter);
             });
 
-            For(
-                () => _entries.Value,
-                entry => entry.Id,
-                entry =>
-                    Counter.Create(counter =>
-                    {
-                        counter.Label = $"#{entry.Id}";
-                        counter.OnRemove = () => RemoveCounter(entry.Id);
-                    })
-            );
+            // A hint that exercises Show: a condition on reactive state becomes Show, which swaps
+            // the branch when it changes.
+            if (_entries.Value.Count == 0)
+            {
+                Span("No counters yet");
+            }
+            else
+            {
+                Span("Counters keep their own state");
+            }
+
+            foreach (var entry in _entries.Value.KeyedBy(entry => entry.Id))
+            {
+                Counter(label: $"#{entry.Id}", onRemove: () => RemoveCounter(entry.Id));
+            }
         });
+    }
 
     // Metano #782: local functions are not transpiled, so these are private methods.
     private void AddCounter()

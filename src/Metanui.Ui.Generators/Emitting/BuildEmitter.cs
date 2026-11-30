@@ -112,7 +112,7 @@ internal sealed class BuildEmitter
         }
 
         Block(head, branch.Then, "},");
-        Nested(() => Block("() =>", branch.Otherwise, "});"));
+        Block("() =>", branch.Otherwise, "});");
     }
 
     private void EmitComponent(ComponentNode component)

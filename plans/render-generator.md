@@ -150,18 +150,19 @@ Done 2026-11-30. `foreach (var x in source.KeyedBy(key))` becomes `For(() => sou
 is MUI0014 (the item is its own key). Tests: keyed emission, MUI0006 (two forms), MUI0014.
 
 ## Phase 4: Sample, smoke and docs
-Status: Not started
+Status: Complete
 
-- [ ] Write `Counter` and `CounterList` as `Render`:
+- [x] Write `Counter` and `CounterList` as `Render`:
   - text shortcuts;
   - an `if`/`else` hint (the `Show`);
   - a `foreach` with `KeyedBy(entry => entry.Id)`;
   - `Counter(label:, onRemove:)`.
-- [ ] Extend `tests/js/counter-web/counter.smoke.test.ts` to cover both `Show` branches and to check that
+- [x] Extend `tests/js/counter-web/counter.smoke.test.ts` to cover both `Show` branches and to check that
   adding and removing counters keeps the remaining counters' state.
-- [ ] Record the bundle size (minified and gzip) against the baseline in `plans/dsl-v1.md`.
-- [ ] Docs:
-  - `docs/design/0002-dsl-binding.md`: a "Design (v2): Render" section covering the rules, the diagnostics,
+- [x] Record the bundle size (minified and gzip) against the hand-written `Build` on `main` (the
+  `plans/dsl-v1.md` baseline was measured the same way); recorded in this phase's summary.
+- [x] Docs:
+  - `docs/design/0002-dsl-binding.md`: a "Render generator (v2)" section covering the rules, the diagnostics,
     `KeyedBy`, hand-written `Build`, and the `[Ignore]` workaround.
   - `docs/handoff.md`: state and next steps.
   - Mark every Metano workaround with `// Metano #n`.
@@ -171,10 +172,43 @@ Status: Not started
 - The bundle size is recorded in this plan.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-11-30. `Counter` and `CounterList` are written as `Render` (text shortcuts, a plain `if` decided
+once, an `if`/`else` on reactive state, a `foreach` keyed with `KeyedBy`, `Counter(label:, onRemove:)`).
+First end-to-end run through Metano: the generated `.g.cs` transpiles to the expected TS (`View.show`,
+`View.forItemsKeyRender` with the key, `Counter.createBuild`), with no `render`, stub or
+`RenderOnlyException` emitted. The smoke test checks both `Show` branches (the hint span) and, as before,
+that counters keep state and node while others are added and removed. Bundle (`bun build --minify` of
+`samples/counter-web`): 77,903 B minified / 20,499 B gzip, against 77,765 / 20,446 for the hand-written
+`Build` on `main` (+138 / +53 B: the new `Show` and its spans). Docs: 0002 "Render generator (v2)" with
+the sample, diagnostics, rules and known limits; handoff updated (Metano #856, #857, #858 listed).
+Verification: `dotnet build` 0 warnings, .NET 223, Bun 222.
 
 ## Final Recap
-_(write when all phases complete)_
+Components are now written as a declarative `Render()`: plain `if`/`foreach`, text shortcuts, components
+called as functions, and automatic tracking (a `.Value` read outside a lambda decides what gets a binding).
+`Metanui.Ui.Generators` compiles it into `Build()` over the option H runtime API, and Metano transpiles the
+generated code, so one source runs on .NET and on the web. Hand-written `Build` still works.
+
+- Runtime: `Component<TSelf>.Build()` (abstract) plus an `[Ignore]` declarative `Render()`;
+  `[RenderOnly]`, `RenderOnlyException`, `RenderKeys.KeyedBy`, `Html` text shortcuts.
+- Generator: per-component incremental pipeline with equatable output; front-end → IR → back-end (Emitting
+  has no Roslyn types); fully qualified `View` calls; scoped usings; throwing stubs. 14 diagnostics,
+  MUI0001-MUI0014 (MUI0007 comes from the analyzer, the others from the generator), so code the generator
+  cannot rewrite is a build error, not a run-time surprise.
+- Tests: 37 generator tests (emission must compile with no warning in generated code, each diagnostic,
+  incrementality); sample smoke test on the fake DOM.
+- Upstream: Metano #858 reported here (fix pending upstream); #856 and #857 still shape the workarounds.
+- Known limits (0002): children of a called component, indexer writes, `nameof`, `out var` in a dynamic
+  condition, `#line`, alias calls, the stub hiding `X.Create`.
 
 ## Deployment Plan
-_(write when all phases complete)_
+Nothing to deploy once the branch is merged into `main`. A consumer project opts in by referencing
+`src/Metanui.Ui.Generators` as an analyzer (`OutputItemType="Analyzer"`, `ReferenceOutputAssembly="false"`),
+making each component `partial`, and writing `[Ignore] protected override void Render()`. When the
+generator is packaged (NuGet), the same reference becomes a package with the analyzer under
+`analyzers/dotnet/cs`; that packaging is part of the later "package naming and publishing" step in the
+handoff, with two points to keep:
+- the generator project sets `IncludeBuildOutput=false`, so the package needs an explicit pack item for the
+  DLL under `analyzers/dotnet/cs`, or it ships empty;
+- the generated code calls the runtime by name (`View.*`, `RenderOnlyException`, `[RenderOnly]`, the element
+  factories), so the generator package is versioned with `Metanui.Ui`, ideally shipped inside it.

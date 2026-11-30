@@ -37,7 +37,7 @@ export class Counter extends Component<Counter> {
     const onRemove = this.onRemove;
     div((row) => {
       row.className = "counter";
-      span((label) => View.bindWrite(() => label.textContent = `${this.label.value}: ${count.value}`));
+      span((__node0) => View.textFuncOfString(() => `${this.label.value}: ${count.value}`));
       button((minus) => {
         minus.textContent = "-1";
         onClick(minus, () => count.update((c: number) => (c - 1) | 0));

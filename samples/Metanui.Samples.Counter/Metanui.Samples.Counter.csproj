@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The DSL v1 sample: Counter and CounterList, rendered by samples/counter-web. -->
+  <!-- The counter sample: Counter and CounterList, written as Render (compiled into Build by the
+       render generator) and rendered by samples/counter-web. -->
   <PropertyGroup>
     <RootNamespace>Metanui.Samples.Counter</RootNamespace>
     <MetanoOutputDir>../../targets/js/metanui-samples-counter/src</MetanoOutputDir>
