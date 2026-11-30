@@ -16,7 +16,7 @@ internal readonly record struct Scope(InsertionPoint? Target, string Rejection, 
         "Children go in Content: a component's props lambda only sets props; assign the children to Content.";
 
     private const string BindingInPropsLambdaMessage =
-        "A binding in a component's props lambda is lost: Render reads the props once. Assign View.Live(() => ...) to the prop instead.";
+        "A binding in a component's props lambda is lost: Build reads the props once. Assign View.Live(() => ...) to the prop instead.";
 
     /// <summary>Outside every builder.</summary>
     public static readonly Scope None = new(null, NoBuilderMessage, false);

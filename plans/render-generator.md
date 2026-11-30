@@ -32,21 +32,25 @@ Context:
     `architecture-reviewer`, and `frontend-reviewer` for hand-written TS).
   - Never hand-edit `targets/js/*/src`. Commit messages end with
     `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-  - Work on branch `feat/render-generator`; fast-forward `main` once each phase is green and reviewed.
+  - Work on branch `feat/render-generator`; fast-forward `main` once each phase is green and reviewed,
+    except Phase 1, which merges together with Phase 2 (alone it leaves `Render` without a generator).
 
 ## Phase 1: Runtime surface
-Status: Not started
+Status: Complete
 
-- [ ] `Component<TSelf>`: the framework method becomes `public abstract void Build()` (called by
+- [x] `Component<TSelf>`: the framework method becomes `public abstract void Build()` (called by
   `View.Mount`). Add `[Ignore] protected virtual void Render() { }` (Metano.Annotations) as the declarative
   source, documented as compiled by the generator.
-- [ ] Rename `Render` to `Build` in the hand-written components (`src/Metanui.Ui.Scenarios/Components/*`,
+- [x] Rename `Render` to `Build` in the hand-written components (`src/Metanui.Ui.Scenarios/Components/*`,
   `samples/Metanui.Samples.Counter/*`) and in every scenario or doc that names it. Hand-written `Build` stays
   supported.
-- [ ] `Html` text shortcuts (`Span`, `P`, `H1`, `H2`, `Li` taking a `string`): `[Ignore]`d stubs that throw
-  when called outside `Render`, with a message saying so. Each one sits next to its builder overload.
-- [ ] `KeyedBy<T, TKey>(this IReadOnlyList<T> items, Func<T, TKey> key)` in `Metanui.Ui`: an `[Ignore]`d
-  stub that returns `items` unchanged (so `Render` still type-checks), documented as `Render`-only.
+- [x] `Html` text shortcuts (`Span`, `P`, `H1`, `H2`, `Li` taking a `string`): `[Ignore]`d stubs that throw
+  `RenderOnlyException` (new, `[Ignore]`d, in `Metanui.Ui`) when called at run time. Grouped after the
+  builder factories, under one comment.
+- [x] `KeyedBy<T, TKey>(this IReadOnlyList<T> items, Func<T, TKey> key)`: an `[Ignore]`d stub that throws
+  `RenderOnlyException` (it exists for the generator to read), in its own `[Ignore] static class RenderKeys`.
+  It is not in `View`: an extension member there, even an ignored one, made Metano emit `View` as module
+  functions (reported to Metano).
 
 ### Verification Plan
 - `dotnet build` passes with 0 warnings. `dotnet test` and `bun test` are green.
@@ -54,7 +58,25 @@ Status: Not started
   output.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-11-30 (merges with Phase 2). `Component<TSelf>.Build()` is the abstract framework method;
+`[Ignore] protected virtual void Render()` is the declarative source. Scenario and sample components, docs,
+the props-lambda error message (`Scope`) and its expected copy now say `Build`. New in `Metanui.Ui`:
+`RenderOnlyException` and `RenderKeys.KeyedBy` (both `[Ignore]`); `Html` has `[Ignore]` text shortcuts
+(`Span`, `P`, `H1`, `H2`, `Li` taking a string). Findings:
+- An extension member in `View`, even `[Ignore]`d, made Metano emit `View` as module functions (Metano #858:
+  ignored members still count as extension members). Hence the separate `RenderKeys` class.
+- A call to an `[Ignore]`d shortcut from transpiled code (a hand-written `Build`) fails the web build with
+  MS0013, so the web has a compile-time guard; .NET throws `RenderOnlyException` at run time. MUI0007
+  (Phase 2) adds the .NET compile-time guard.
+- `html.ts` keeps one function per factory: ignored overloads do not create an overload dispatcher. Keep an
+  eye on it in generated diffs.
+- `View.Render` (mounting the root) and `Component.Render` (the declarative source) share a name; prose says
+  "a component's `Render`" where it could be ambiguous.
+Verification: `dotnet build` 0 warnings, .NET 186, Bun 222; no stub, `RenderOnlyException` or `keyedBy` in
+`targets/js/*/src`. Reviewers (compiler-man, bob, backend, architecture): approved with notes; applied the
+message and doc renames, the issue number, the MS0013 note and the `KeyedBy` scope remarks. Not applied:
+renaming `RenderKeys` (bob; the name says what it holds), and a Phase 1 generator test (it belongs to
+Phase 2, which adds MUI0004 for a missing `[Ignore]`).
 
 ## Phase 2: Generator with tests
 Status: Not started
@@ -78,6 +100,8 @@ Status: Not started
   - MUI0004: a `Render` override without `[Ignore]` (needed until Metano #856).
   - MUI0005: a node call (element, text, component) inside a lambda that is not a builder lambda, which the
     generator cannot see.
+  - MUI0007: a `Render`-only stub (`Html` text shortcuts, `KeyedBy`) called outside a `Render` override,
+    which would throw `RenderOnlyException` at run time.
   - Document each one in `docs/design/0002-dsl-binding.md`.
 - [ ] `tests/Metanui.Ui.Generators.Tests` (TUnit, like the other test projects):
   - run the generator over inline sources;

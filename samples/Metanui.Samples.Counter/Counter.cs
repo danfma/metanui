@@ -11,10 +11,10 @@ public sealed class Counter : Component<Counter>
 {
     public Prop<string> Label { get; set; } = "";
 
-    /// <summary>Read once by <see cref="Render" />: without it, the counter has no remove button.</summary>
+    /// <summary>Read once by <see cref="Build" />: without it, the counter has no remove button.</summary>
     public Action? OnRemove { get; set; }
 
-    public override void Render()
+    public override void Build()
     {
         var count = Reactivity.Signal(0);
         // Metano #849: `OnRemove is { } onRemove` on a delegate reports MS0045.

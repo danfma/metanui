@@ -15,7 +15,7 @@ public sealed class CounterList : Component<CounterList>
 
     private int _nextId = 1;
 
-    public override void Render() =>
+    public override void Build() =>
         Section(section =>
         {
             section.ClassName = "counter-list";

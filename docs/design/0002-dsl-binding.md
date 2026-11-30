@@ -12,7 +12,7 @@ Scope: a keyed `Map` in the reactive core, the platform-neutral UI layer, the we
 
 ### Model
 
-- **Fine-grained, setup runs once.** A builder lambda or a component's `Render` runs once under the current owner. A binding is an effect that writes one platform property. There is no virtual tree, no diffing and no re-render.
+- **Fine-grained, setup runs once.** A builder lambda or a component's `Build` runs once under the current owner. A binding is an effect that writes one platform property. There is no virtual tree, no diffing and no re-render.
 - **Not a React model.** A virtual DOM runtime (Preact, Inferno) would cover only the web, Avalonia would need its own reconciler (as Microsoft UI Reactor wrote one for WinUI), every update would rebuild element descriptors in transpiled C#, and the reactive core would be reduced to a state container.
 
 ### Layers and packages
@@ -50,13 +50,13 @@ Section(section =>
 
 ### Components
 
-- `sealed class Card : Component<Card>` with a `Render()` that runs once; children go in the `Content` render prop.
-- **A prop that `Render` binds is a `Prop<T>`** (maintainer decision, 2026-11-27): a `readonly struct` holding a static value or a reader `Func<T>`, with no signal inside. `Value` returns the value or calls the reader, so a read inside a `Bind` in `Render` is tracked.
-  - **Static:** an implicit conversion from `T` (`card.Title = "Solo"`); it reaches `Render` at once, with no flush.
+- `sealed class Card : Component<Card>` with a `Build()` that runs once; children go in the `Content` render prop.
+- **A prop that `Build` binds is a `Prop<T>`** (maintainer decision, 2026-11-27): a `readonly struct` holding a static value or a reader `Func<T>`, with no signal inside. `Value` returns the value or calls the reader, so a read inside a `Bind` in `Build` is tracked.
+  - **Static:** an implicit conversion from `T` (`card.Title = "Solo"`); it reaches `Build` at once, with no flush.
   - **Reactive:** `View.Live(() => expr)` (`card.Title = Live(() => $"#{count.Value}")`). A lambda does not convert to a user type (CS1660), so a factory is needed. It is not a `Bind` overload: an assignment lambda has a value, so C# would pick a `Func` overload over the fused `Bind(Action)` and bind nothing. It is not `Prop.Of`: a non-generic `Prop` next to `Prop<T>` is one TS name (Metano MS0070).
   - Assigning a `Prop<T>` writes no signal, so it works in a `Create` props lambda inside a `For` item or a `Show` branch, where a signal-backed prop threw (spec 0001).
   - Emitted TS: the conversion is a static call (`Prop.__implicitFromT("Solo")`), `Live` a static call that builds one `Prop` at setup; a read is `prop.value`, a field test plus the reader call, with no allocation per update. Metano emits `equals`/`hashCode` for any struct, unused here. A written `default(Prop<T>)` or an uninitialized `Prop<T>` property is refused in TS (MS0001, Metano #851), and the emitted `$default()` reads `null`; on .NET `default` reads as `default(T)`.
-- **A plain property is read-once configuration:** `Render` reads it once, right after the props lambda (spike: a later binding was lost, `Count: 1 (Start = 106)`). `Bind` (both forms) therefore throws inside a props lambda, pointing to `Live`, whether it targets a `Prop<T>` or a plain property; `Content` runs inside `Render` and is unaffected. Events stay plain delegates (`Action? OnRemove`).
+- **A plain property is read-once configuration:** `Build` reads it once, right after the props lambda (spike: a later binding was lost, `Count: 1 (Start = 106)`). `Bind` (both forms) therefore throws inside a props lambda, pointing to `Live`, whether it targets a `Prop<T>` or a plain property; `Content` runs inside `Build` and is unaffected. Events stay plain delegates (`Action? OnRemove`).
 - `Component<TSelf>` (`where TSelf : Component<TSelf>, new()`) provides `Create(build)` and `Create()`, called on the concrete class (`Card.Create(card => card.Title = "Hi")`). Metano 4.1.0 (#832) emits them as self-typed statics (`this: new () => TSelf`, `new this()`); the call sites bind statically to `createBuild`/`createDefault`, with no overload dispatch at run time. (Until 4.1.0 each component had its own one-line factory.)
 
 ### Control flow and mounting

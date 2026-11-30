@@ -6,7 +6,7 @@ namespace Metanui.Ui.Scenarios.Components;
 /// <summary>A component with no element of its own: its content lands between two siblings.</summary>
 public sealed class Frame : Component<Frame>
 {
-    public override void Render()
+    public override void Build()
     {
         Label("before");
         Content?.Invoke();

@@ -36,7 +36,7 @@ export class CounterList extends Component<CounterList> {
     });
   }
 
-  override render(): void {
+  override build(): void {
     section((section) => {
       section.className = "counter-list";
       h2((heading) => heading.textContent = "Counters");

@@ -3,10 +3,10 @@ using static Metanui.Ui.View;
 
 namespace Metanui.Ui.Scenarios.Components;
 
-/// <summary>A component with a plain prop, which <see cref="Render" /> reads once.</summary>
+/// <summary>A component with a plain prop, which <see cref="Build" /> reads once.</summary>
 public sealed class Counter : Component<Counter>
 {
     public int Start { get; set; }
 
-    public override void Render() => Label(label => label.Text = $"start={Start}");
+    public override void Build() => Label(label => label.Text = $"start={Start}");
 }

@@ -106,7 +106,7 @@ export class View {
 
   static mount<TComponent extends Component<TComponent>>(component: TComponent, build: (obj: TComponent) => void): void {
     Builder.runRejectingChildren(build, component);
-    component.render();
+    component.build();
   }
 
   static render(build: () => void, container: Object, port: INodePort): IDisposable {

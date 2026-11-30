@@ -47,6 +47,35 @@ public static class Html
     /// <summary>Creates an <c>li</c>.</summary>
     public static void Li(Action<HTMLElement> build) => Create("li", build);
 
+    // Render-only text shortcuts (`P($"Count: {count.Value}")`): the generator rewrites them into the
+    // builder form above. `[Ignore]`: Metano does not emit them, and refuses a call outside `Render`
+    // (MS0013).
+
+    /// <summary>A <c>span</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
+    [Ignore]
+    public static void Span(string text) => throw new RenderOnlyException();
+
+    /// <summary>A <c>p</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
+    [Ignore]
+    public static void P(string text) => throw new RenderOnlyException();
+
+    /// <summary>An <c>h1</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
+    [Ignore]
+    public static void H1(string text) => throw new RenderOnlyException();
+
+    /// <summary>An <c>h2</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
+    [Ignore]
+    public static void H2(string text) => throw new RenderOnlyException();
+
+    /// <summary>An <c>li</c> holding <paramref name="text" />, for <c>Render</c> only.</summary>
+    /// <exception cref="RenderOnlyException">Always, when called at run time.</exception>
+    [Ignore]
+    public static void Li(string text) => throw new RenderOnlyException();
+
     // `class`: Builder.Create takes reference types only, and an interface constraint alone admits a
     // struct. Metano #842: TS drops the constraint.
     // Metano #846: a cast to a type parameter constrained to an [External] interface should lower to

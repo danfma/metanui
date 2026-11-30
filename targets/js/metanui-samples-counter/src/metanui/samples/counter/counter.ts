@@ -32,7 +32,7 @@ export class Counter extends Component<Counter> {
     });
   }
 
-  override render(): void {
+  override build(): void {
     const count = Reactivity.signal(0);
     const onRemove = this.onRemove;
     div((row) => {

@@ -115,14 +115,14 @@ public static class View
     /// </summary>
     /// <remarks>
     /// A branch builds inside a computation, so a signal write there throws (at the top level of
-    /// <c>Render</c> it works): use <see cref="Live{T}" /> or write in event handlers.
+    /// <c>Build</c> it works): use <see cref="Live{T}" /> or write in event handlers.
     /// </remarks>
     public static void Show(Func<bool> when, Action then, Action? otherwise = null) =>
         ShowRegion.Start(when, then, otherwise);
 
     /// <summary>
     /// Mounts <paramref name="component" />: <paramref name="build" /> sets its props and
-    /// <see cref="Component{TSelf}.Content" />, then <see cref="Component{TSelf}.Render" /> runs once
+    /// <see cref="Component{TSelf}.Content" />, then <see cref="Component{TSelf}.Build" /> runs once
     /// at the ambient insertion point. Components run under the current owner; they are not roots.
     /// </summary>
     /// <exception cref="InvalidOperationException">
@@ -132,7 +132,7 @@ public static class View
         where TComponent : Component<TComponent>, new()
     {
         Builder.RunRejectingChildren(build, component);
-        component.Render();
+        component.Build();
     }
 
     /// <summary>

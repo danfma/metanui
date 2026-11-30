@@ -40,8 +40,8 @@ public static class ComponentScenarios
     ];
 
     /// <summary>
-    /// A static prop reaches <c>Render</c> at once, with no flush; a live prop is read by the
-    /// binding in <c>Render</c>, so it follows its source.
+    /// A static prop reaches <c>Build</c> at once, with no flush; a live prop is read by the
+    /// binding in <c>Build</c>, so it follows its source.
     /// </summary>
     private static void APropTakesAStaticValueOrALiveReader(IExpect expect)
     {
@@ -71,7 +71,7 @@ public static class ComponentScenarios
     }
 
     /// <summary>
-    /// <c>Render</c> reads the props once, right after the props lambda, so a binding there would be
+    /// <c>Build</c> reads the props once, right after the props lambda, so a binding there would be
     /// lost silently, whether it targets a <see cref="Prop{T}" /> or a plain property; it throws.
     /// </summary>
     private static void ABindInThePropsLambdaThrows(IExpect expect)

@@ -30,7 +30,7 @@ export class Counter extends Component<Counter> {
     });
   }
 
-  override render(): void {
+  override build(): void {
     FakeViews.labelBuild((label: FakeElement) => label.text = `start=${this.start}`);
   }
 }

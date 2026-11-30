@@ -10,7 +10,7 @@ export class Scope {
   declare readonly inPropsLambda: boolean;
   private static readonly noBuilderMessage: string = "No builder is active: create nodes inside View.Render or inside an element's builder.";
   private static readonly childrenGoInContentMessage: string = "Children go in Content: a component's props lambda only sets props; assign the children to Content.";
-  private static readonly bindingInPropsLambdaMessage: string = "A binding in a component's props lambda is lost: Render reads the props once. Assign View.Live(() => ...) to the prop instead.";
+  private static readonly bindingInPropsLambdaMessage: string = "A binding in a component's props lambda is lost: Build reads the props once. Assign View.Live(() => ...) to the prop instead.";
   static readonly none = /* @__PURE__ */ new Scope(null, Scope.noBuilderMessage, false) as Scope;
   static readonly rejectingChildren = /* @__PURE__ */ new Scope(null, Scope.childrenGoInContentMessage, true) as Scope;
 
