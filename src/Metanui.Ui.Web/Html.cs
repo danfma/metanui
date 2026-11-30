@@ -11,8 +11,14 @@ namespace Metanui.Ui.Web;
 /// the ambient insertion point, with no wrapper. <c>[NoContainer]</c>: each factory is a module
 /// function in TypeScript, so a bundle keeps only the factories it uses.
 /// </summary>
+/// <remarks>
+/// <c>[RenderNodes]</c>: the Metanui generator adds, for a component's <c>Render</c> only, a node
+/// factory per element factory (<c>Div()</c>) whose modifiers configure the element
+/// (<c>Div().ClassName("row")</c>); see <c>docs/design/0003-fluent-render-nodes.md</c>.
+/// </remarks>
 [NoContainer]
-public static class Html
+[RenderNodes]
+public static partial class Html
 {
     /// <summary>Creates a <c>div</c>.</summary>
     public static void Div(Action<HTMLElement> build) => Create("div", build);

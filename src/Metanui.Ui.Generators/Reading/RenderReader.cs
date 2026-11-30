@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using Metanui.Ui.Generators.Equality;
 using Metanui.Ui.Generators.Ir;
+using Metanui.Ui.Generators.Symbols;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -18,7 +19,7 @@ namespace Metanui.Ui.Generators.Reading;
 /// Other statements are copied as written, and any render-only call left in them is reported, since
 /// it would throw or do nothing if it ran.
 /// </remarks>
-internal sealed class RenderReader(
+internal sealed partial class RenderReader(
     SemanticModel model,
     INamedTypeSymbol component,
     CancellationToken cancellation
@@ -55,6 +56,7 @@ internal sealed class RenderReader(
 
         ReportDirectives(render);
         ReportUnreadCalls(render);
+        ReportEscapingScopeVariables();
 
         return nodes;
     }
@@ -71,7 +73,25 @@ internal sealed class RenderReader(
             return ReadExpressionStatement(expression.Expression);
         }
 
-        if (statement is LocalDeclarationStatementSyntax || !_calls.BuildsNodes(statement))
+        if (statement is UsingStatementSyntax scope && ReadNodeScope(scope) is { } element)
+        {
+            return element;
+        }
+
+        if (NodeUsingDeclaration(statement) is { } declared)
+        {
+            return DropWithDiagnostic(
+                GeneratorDiagnostics.UsingDeclarationNode,
+                statement,
+                statement,
+                declared.Identifier.ValueText
+            );
+        }
+
+        if (
+            statement is LocalDeclarationStatementSyntax
+            || !(_calls.BuildsNodes(statement) || ConfiguresAScope(statement))
+        )
         {
             return Verbatim(statement);
         }
@@ -85,6 +105,9 @@ internal sealed class RenderReader(
     }
 
     private RenderNode ReadExpressionStatement(ExpressionSyntax expression) =>
+        ReadNodeChainStatement(expression) ?? ReadPlainExpressionStatement(expression);
+
+    private RenderNode ReadPlainExpressionStatement(ExpressionSyntax expression) =>
         expression switch
         {
             InvocationExpressionSyntax call => ReadCall(call),
@@ -279,7 +302,7 @@ internal sealed class RenderReader(
 
         source = member.Expression;
 
-        return _calls.Classify(call).Kind == RenderCallKind.RenderOnly;
+        return _calls.Classify(call).Kind == RenderCallKind.KeyedBy;
     }
 
     private IfNode ReadIf(IfStatementSyntax branch)
@@ -296,6 +319,9 @@ internal sealed class RenderReader(
             }
         }
 
+        // The then branch first, so generated names number in reading order.
+        var thenNodes = ReadEmbedded(branch.Statement);
+
         var otherwiseNodes = branch.Else?.Statement switch
         {
             null => null,
@@ -303,7 +329,7 @@ internal sealed class RenderReader(
             var statement => ReadEmbedded(statement),
         };
 
-        return new IfNode(condition, ReadEmbedded(branch.Statement), otherwiseNodes);
+        return new IfNode(condition, thenNodes, otherwiseNodes);
     }
 
     private List<RenderNode> ReadEmbedded(StatementSyntax statement) =>
@@ -375,7 +401,7 @@ internal sealed class RenderReader(
         foreach (var call in unread)
         {
             var descriptor =
-                _calls.Classify(call).Kind == RenderCallKind.RenderOnly
+                _calls.Classify(call).Kind == RenderCallKind.KeyedBy
                     ? GeneratorDiagnostics.MisplacedKeyedBy
                     : GeneratorDiagnostics.UnreadRenderOnlyCall;
 

@@ -3,6 +3,7 @@ using System.Threading;
 using Metanui.Ui.Generators.Emitting;
 using Metanui.Ui.Generators.Equality;
 using Metanui.Ui.Generators.Reading;
+using Metanui.Ui.Generators.Symbols;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -19,7 +20,7 @@ internal static class RenderUnitReader
     public static bool MayRender(SyntaxNode node) =>
         node is ClassDeclarationSyntax declaration && RenderOverride(declaration) is not null;
 
-    public static RenderUnit? Read(
+    public static GeneratedUnit? Read(
         ClassDeclarationSyntax declaration,
         SemanticModel model,
         CancellationToken cancellation
@@ -45,7 +46,7 @@ internal static class RenderUnitReader
     }
 
     /// <summary>A unit holding only the diagnostic, when the component cannot get a <c>Build</c>.</summary>
-    private static RenderUnit? Check(
+    private static GeneratedUnit? Check(
         ClassDeclarationSyntax declaration,
         MethodDeclarationSyntax render,
         SemanticModel model,
@@ -79,7 +80,7 @@ internal static class RenderUnitReader
         return null;
     }
 
-    private static RenderUnit Generate(
+    private static GeneratedUnit Generate(
         ClassDeclarationSyntax declaration,
         MethodDeclarationSyntax render,
         SemanticModel model,
@@ -91,7 +92,7 @@ internal static class RenderUnitReader
         var nodes = reader.Read(render);
         var shape = PartialShapeReader.Read(declaration, reader.CalledComponents);
 
-        return new RenderUnit(
+        return new GeneratedUnit(
             HintName(type),
             PartialWriter.Write(shape, nodes),
             new([.. reader.Diagnostics])
@@ -106,7 +107,7 @@ internal static class RenderUnitReader
         && method.ParameterList.Parameters.Count == 0
         && method.Modifiers.Any(SyntaxKind.OverrideKeyword);
 
-    private static RenderUnit Failed(
+    private static GeneratedUnit Failed(
         INamedTypeSymbol type,
         DiagnosticDescriptor descriptor,
         SyntaxToken at,

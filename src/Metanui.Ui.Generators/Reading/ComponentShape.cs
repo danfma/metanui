@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Metanui.Ui.Generators.Ir;
+using Metanui.Ui.Generators.Symbols;
 using Microsoft.CodeAnalysis;
 
 namespace Metanui.Ui.Generators.Reading;

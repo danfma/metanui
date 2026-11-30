@@ -15,6 +15,12 @@ internal sealed class VerbatimNode(string code) : RenderNode
     public string Code { get; } = code;
 }
 
+/// <summary>Several nodes from one statement, emitted in order: <c>row.Hidden(h).ClassName(c);</c>.</summary>
+internal sealed class SequenceNode(IReadOnlyList<RenderNode> nodes) : RenderNode
+{
+    public IReadOnlyList<RenderNode> Nodes { get; } = nodes;
+}
+
 /// <summary>A platform element built by a builder lambda: <c>Div(d =&gt; { ... })</c>.</summary>
 internal sealed class ElementNode(string factory, string variable, IReadOnlyList<RenderNode> body)
     : RenderNode

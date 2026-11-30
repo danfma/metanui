@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Metanui.Ui.Generators.Reading;
+using Metanui.Ui.Generators.Symbols;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;

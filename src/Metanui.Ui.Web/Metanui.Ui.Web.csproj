@@ -11,5 +11,11 @@
   <ItemGroup>
     <ProjectReference Include="../Metanui.Reactive/Metanui.Reactive.csproj" />
     <ProjectReference Include="../Metanui.Ui/Metanui.Ui.csproj" />
+    <!-- Generates the render-only fluent node surface of Html ([RenderNodes]); compile-time only. -->
+    <ProjectReference
+      Include="../Metanui.Ui.Generators/Metanui.Ui.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 </Project>

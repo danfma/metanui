@@ -91,6 +91,30 @@ internal static class GeneratorDiagnostics
         "The items of '{0}' may be null, so they cannot key the list themselves; use KeyedBy(...) with a non-null key"
     );
 
+    public static readonly DiagnosticDescriptor NodesNotPartial = Error(
+        "MUI0015",
+        "Node factory class must be a top-level partial class",
+        "'{0}' is marked [RenderNodes], so it must be a top-level, non-generic partial class for the generator to add its node factories"
+    );
+
+    public static readonly DiagnosticDescriptor SurfaceClash = Error(
+        "MUI0019",
+        "Node surface member repeats another",
+        "The node surface already has '{0}' (a property, an event extension or an element type with the same name), so this one is left out; rename the extension or the type"
+    );
+
+    public static readonly DiagnosticDescriptor ScopeVariableEscapes = Error(
+        "MUI0017",
+        "Node scope variable used as a value",
+        "'{0}' names a node only inside Render; in Build it is the platform element, so it may only receive modifiers ({0}.Modifier(...)); use the builder lambda to work with the element"
+    );
+
+    public static readonly DiagnosticDescriptor UsingDeclarationNode = Error(
+        "MUI0018",
+        "Node in a using declaration",
+        "A using declaration ('using var {0} = ...') leaves the node's children ambiguous; write using (var {0} = ...) {{ children }}"
+    );
+
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

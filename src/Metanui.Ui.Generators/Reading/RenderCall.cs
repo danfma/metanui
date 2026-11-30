@@ -20,8 +20,17 @@ internal enum RenderCallKind
     /// <summary>A component called as a function: <c>Counter(label: "x")</c>.</summary>
     Component,
 
-    /// <summary>Another render-only member (<c>KeyedBy</c>), valid only where the reader expects it.</summary>
-    RenderOnly,
+    /// <summary>A no-argument node factory: <c>Box()</c>, the root of a node chain.</summary>
+    NodeFactory,
+
+    /// <summary>A node modifier: <c>.ClassName("row")</c>, part of a node chain.</summary>
+    Modifier,
+
+    /// <summary><c>KeyedBy</c>, valid only as the source of a <c>foreach</c>.</summary>
+    KeyedBy,
+
+    /// <summary>Any other render-only member, which the reader never rewrites.</summary>
+    OtherRenderOnly,
 }
 
 /// <summary>A classified call: its kind, and the builder lambda or component it involves.</summary>
@@ -49,11 +58,23 @@ internal sealed class RenderCall
     public ComponentShape? Component { get; }
 
     /// <summary>The call creates nodes, so the statement holding it must be read, not copied.</summary>
-    public bool BuildsNodes => Kind is not (RenderCallKind.Other or RenderCallKind.RenderOnly);
+    public bool BuildsNodes =>
+        Kind
+            is RenderCallKind.Element
+                or RenderCallKind.TextElement
+                or RenderCallKind.Text
+                or RenderCallKind.Component
+                or RenderCallKind.NodeFactory;
 
     /// <summary>The call would throw or do nothing if it ran as written, so it must be rewritten.</summary>
     public bool MustBeRewritten =>
-        Kind is RenderCallKind.TextElement or RenderCallKind.Component or RenderCallKind.RenderOnly;
+        Kind
+            is RenderCallKind.TextElement
+                or RenderCallKind.Component
+                or RenderCallKind.NodeFactory
+                or RenderCallKind.Modifier
+                or RenderCallKind.KeyedBy
+                or RenderCallKind.OtherRenderOnly;
 
     public static RenderCall Of(RenderCallKind kind) => new(kind, null, null);
 

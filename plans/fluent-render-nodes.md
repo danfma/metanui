@@ -40,9 +40,9 @@ Context:
   - Branch `feat/fluent-render-nodes`. Fast-forward `main` after each green, reviewed phase.
 
 ## Phase 1: Node surface and chain reading
-Status: Not started
+Status: Complete
 
-- [ ] `[RenderNodes]` (`Metanui.Ui`, `[Ignore]`) and `NodeSurfaceGenerator` in `Metanui.Ui.Generators`. For a
+- [x] `[RenderNodes]` (`Metanui.Ui`, `[Ignore]`) and `NodeSurfaceGenerator` in `Metanui.Ui.Generators`. For a
   `partial` factory class marked `[RenderNodes]`, it emits:
   - one no-argument `[Ignore, RenderOnly]` node factory per `void F(Action<TElement>)`, which throws
     `RenderOnlyException`;
@@ -50,20 +50,21 @@ Status: Not started
     (`T`, `Signal<T>`, `Computed<T>`, `Func<T>`) and event modifiers from the namespace's extension methods;
   - XML docs copied from the mapped member.
   Equatable incremental pipeline; names in `RuntimeNames`.
-- [ ] MUI0015: a `[RenderNodes]` class that is not `partial`.
-- [ ] `Html` becomes `partial` and gets `[RenderNodes]`. `Metanui.Ui.Web` references the generator as an
+- [x] MUI0015: a `[RenderNodes]` class that is not `partial`.
+- [x] `Html` becomes `partial` and gets `[RenderNodes]`. `Metanui.Ui.Web` references the generator as an
   analyzer. No new member reaches `targets/js/metanui-ui-web` (TS unchanged).
-- [ ] Render generator: read a node chain (a factory root plus modifiers) as an element. Each modifier is
+- [x] Render generator: read a node chain (a factory root plus modifiers) as an element. Each modifier is
   read as follows:
   - a property becomes an assignment, bound when dynamic;
   - a `Signal`/`Computed` argument is bound through `.Value`;
   - a `Func` argument is inlined when expression-bodied and called otherwise;
   - an event becomes a call on the element.
-- [ ] Scopes: `using (var x = chain) { ... }`, `using (chain) { ... }`, a chain alone as a leaf, and
+- [x] Scopes: `using (var x = chain) { ... }`, `using (chain) { ... }`, a chain alone as a leaf, and
   modifier statements on the scope variable inside its block.
-- [ ] MUI0017 (a scope variable used other than as a modifier receiver) and MUI0018 (a `using`
-  declaration for a node).
-- [ ] Tests:
+- [x] MUI0017 (a scope variable used other than as a modifier receiver) and MUI0018 (a `using`
+  declaration for a node). Also MUI0019 (a surface member or node name that repeats another is left out
+  and reported, so the platform build never breaks on a generated clash).
+- [x] Tests:
   - the surface generator's output, MUI0015, and incrementality;
   - chain and scope emission, with equivalence to the builder lambda (byte-identical `Build`);
   - each value form;
@@ -74,11 +75,43 @@ Status: Not started
 - `git diff main -- targets/js/metanui-ui-web targets/js/metanui-ui` shows no change.
 
 ### Phase Summary
-_(write when phase completes)_
+Done 2026-11-30. `NodeSurfaceGenerator` (namespace `Surface`: reader → shape → writer; `Pipeline/
+SurfaceUnitReader`) runs in `Metanui.Ui.Web` on the partial `[RenderNodes] Html` and emits, all
+`[Ignore, RenderOnly]`:
+- one no-argument node factory per builder factory;
+- one flat `XNode : IDisposable` interface per element type, with property modifiers in four forms (the
+  plain-value form has `[OverloadResolutionPriority(1)]`, so `null` binds) and event modifiers from the
+  namespace's extensions (parameters copied with `ref`/`params`/defaults);
+- a `[NodeModifier(kind, target)]` on each modifier, which is the whole contract with the render generator.
+  The kind is read by member name; a test pins the generator's mirror to the runtime enum.
+
+The render generator reads chains, `using (var x = chain) { ... }`, `using (chain) { ... }` and modifier
+statements on an open scope (including modifier-only `if`/`foreach`), into the builder form; a reader or
+cell argument that is not a plain name is evaluated once into a typed local before its binding. New
+diagnostics: MUI0015 (factory class not a top-level, non-generic partial), MUI0017 (scope variable used as
+a value), MUI0018 (`using` declaration for a node), MUI0019 (a surface member or node name repeats
+another: left out and reported, and a dropped node takes its factories with it). The runtime contract
+(`MetanuiSymbols`, `NodeModifier`) moved to a `Symbols` namespace; `RenderUnit` became `GeneratedUnit`
+(shared by both generators).
+
+Review: compiler-man (two-assembly probe, as production reads the surface as metadata) found a blocker
+(block-lambda readers emitting CS0149), cells re-created per run, modifier-only `if` not read, `null`
+ambiguity, a zero-argument event emitting `X(el, )`, and surface members that could break the platform
+build; all fixed with tests. bob, backend and architecture approved after the restructure. Open for
+Phase 2: `Signal<string>` passed to a `string?` modifier (CS8620); a strategy per modifier kind when
+attributes and styles arrive (today one `if` on events); nits (`nameof(row)` reports MUI0017, a
+two-declarator `using` reports the generic MUI0001 text, a `Signal<int>` passed to an `object` property).
+
+Verification: `dotnet build` 0 warnings; generator tests 61 (one compiles a consumer against the platform
+emitted as an image); .NET 246; Bun 222; `targets/js` unchanged against `main`. A fluent button in the real
+sample, tried and reverted, transpiled to `button((__scope0) => { ...; onClick(__scope0, ...) })`.
 
 ## Phase 2: Attributes and styles
 Status: Not started
 
+- [ ] Nullability of the reactive forms: a `Signal<string>` passed to a `string?` modifier warns CS8620
+  (`Signal<T>` is invariant in nullability). Settle it before nullable attributes land: a covariant read
+  interface, or reactive forms over the non-annotated type.
 - [ ] Runtime: `HTMLElement` gains `SetAttribute`, `RemoveAttribute` and `Style` (`CSSStyleDeclaration` with
   `SetProperty`/`RemoveProperty`) in the hand-written `[External]` interfaces. The fake DOM
   (`tests/js/fake-dom`) supports them.

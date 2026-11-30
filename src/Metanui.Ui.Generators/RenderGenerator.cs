@@ -1,8 +1,6 @@
-using System.Text;
 using Metanui.Ui.Generators.Pipeline;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Metanui.Ui.Generators;
 
@@ -35,19 +33,6 @@ public sealed class RenderGenerator : IIncrementalGenerator
             .Where(static unit => unit is not null)
             .WithTrackingName(RenderUnitsStep);
 
-        context.RegisterSourceOutput(units, static (output, unit) => Emit(output, unit!));
-    }
-
-    private static void Emit(SourceProductionContext output, RenderUnit unit)
-    {
-        foreach (var diagnostic in unit.Diagnostics)
-        {
-            output.ReportDiagnostic(diagnostic.ToDiagnostic());
-        }
-
-        if (unit.Source is not null)
-        {
-            output.AddSource(unit.HintName, SourceText.From(unit.Source, Encoding.UTF8));
-        }
+        context.RegisterSourceOutput(units, static (output, unit) => unit!.Emit(output));
     }
 }

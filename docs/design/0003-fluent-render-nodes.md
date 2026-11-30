@@ -88,6 +88,8 @@ Every modifier that sets a value has four overloads, all generated:
 | `Computed<T>` | `.Hidden(isEmpty)` | `View.Bind(() => el.Hidden = isEmpty.Value)` |
 | `Func<T>` | `.TextContent(() => Format(n.Value))` | `View.Bind(() => el.TextContent = Format(n.Value))`: an expression-bodied lambda is inlined, and any other reader is called. |
 
+A `Signal`/`Computed` or reader argument that is not a plain name (a call, a conditional, a block lambda) is evaluated once, before the binding, as C# evaluates an argument: `.ClassName(_on.Value ? _a : _b)` picks its cell once. To choose a cell reactively, pass a reader: `.ClassName(() => (_on.Value ? _a : _b).Value)`. A plain value with no reactive read is written once, and `null` picks the plain-value form.
+
 A reader is the way to force a binding for state the generator cannot see, such as a read inside a called method (0002: "a read inside a called method is not seen").
 
 Event modifiers take the handler as the event extension declares it, and are called on the element as written: `.OnClick(Add)` becomes `el.OnClick(Add);`.

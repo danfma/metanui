@@ -22,9 +22,18 @@ internal static class GeneratorHarness
             public string Text { get; set; } = "";
 
             public string ClassName { get; set; } = "";
+
+            public string? Title { get; set; }
+
+            public string Id { get; init; } = "";
+
+            public static string Theme { get; set; } = "";
+
+            public string this[string name] { get => ""; set { } }
         }
 
-        public static class Elements
+        [RenderNodes]
+        public static partial class Elements
         {
             public static void Box(System.Action<Element> build) { }
 
@@ -32,6 +41,15 @@ internal static class GeneratorHarness
 
             [Ignore, RenderOnly]
             public static void Label(string text) => throw new RenderOnlyException();
+        }
+
+        public static class ElementEvents
+        {
+            public static void OnPick(this Element element, System.Action handler) { }
+
+            public static void OnReady(this Element element) { }
+
+            public static void On<T>(this Element element, T payload) { }
         }
         """;
 
@@ -44,7 +62,7 @@ internal static class GeneratorHarness
 
         """;
 
-    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Preview);
+    public static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Preview);
 
     private static readonly ImmutableArray<MetadataReference> References =
     [
@@ -57,7 +75,23 @@ internal static class GeneratorHarness
     public static SyntaxTree Parse(string source, string path, bool withUsings = true) =>
         CSharpSyntaxTree.ParseText(withUsings ? Usings + source : source, ParseOptions, path);
 
-    public static CSharpCompilation Compile(params SyntaxTree[] trees) =>
+    /// <summary>
+    /// Compiles the sources over the platform, whose node surface (<c>[RenderNodes]</c>) is generated
+    /// first, as it is in the platform's own assembly.
+    /// </summary>
+    public static Compilation Compile(params SyntaxTree[] trees)
+    {
+        var compilation = CompileWithoutSurface(trees);
+
+        CSharpGeneratorDriver
+            .Create([new NodeSurfaceGenerator().AsSourceGenerator()], parseOptions: ParseOptions)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var withSurface, out _);
+
+        return withSurface;
+    }
+
+    /// <summary>Compiles the sources over the platform, without generating its node surface.</summary>
+    public static CSharpCompilation CompileWithoutSurface(params SyntaxTree[] trees) =>
         CSharpCompilation.Create(
             "Components",
             [CSharpSyntaxTree.ParseText(Platform, ParseOptions, "Platform.cs"), .. trees],
@@ -84,6 +118,40 @@ internal static class GeneratorHarness
         var compilation = Compile(Parse(source, "Component.cs", withUsings));
         var driver = CreateDriver()
             .RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
+
+        return new GeneratorRun(driver.GetRunResult(), output);
+    }
+
+    /// <summary>
+    /// Runs the generator over one component source compiled against the platform as metadata: the
+    /// platform (with its node surface) is emitted to an image first, as the consumer of a platform
+    /// package sees it.
+    /// </summary>
+    public static GeneratorRun RunOverPlatformImage(string source)
+    {
+        var platform = Compile();
+
+        using var image = new MemoryStream();
+
+        var emitted = platform.Emit(image);
+
+        if (!emitted.Success)
+        {
+            throw new InvalidOperationException(string.Join("\n", emitted.Diagnostics));
+        }
+
+        var consumer = CSharpCompilation.Create(
+            "Consumer",
+            [Parse(source, "Component.cs")],
+            [.. References, MetadataReference.CreateFromImage(image.ToArray())],
+            new CSharpCompilationOptions(
+                OutputKind.DynamicallyLinkedLibrary,
+                nullableContextOptions: NullableContextOptions.Enable
+            )
+        );
+
+        var driver = CreateDriver()
+            .RunGeneratorsAndUpdateCompilation(consumer, out var output, out _);
 
         return new GeneratorRun(driver.GetRunResult(), output);
     }
@@ -122,7 +190,9 @@ internal sealed record GeneratorRun(GeneratorDriverRunResult Result, Compilation
         Output
             .GetDiagnostics()
             .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
-            .Where(diagnostic => diagnostic.Location.SourceTree is { } tree && Result.GeneratedTrees.Contains(tree))
+            .Where(diagnostic =>
+                diagnostic.Location.SourceTree is { } tree && Result.GeneratedTrees.Contains(tree)
+            )
             .Select(diagnostic => diagnostic.ToString());
 
     /// <summary>The generated code with each line trimmed, for indentation-free assertions.</summary>

@@ -1,7 +1,8 @@
+using System;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 
-namespace Metanui.Ui.Generators.Reading;
+namespace Metanui.Ui.Generators.Symbols;
 
 /// <summary>Recognises the runtime's symbols (names in <see cref="RuntimeNames" />).</summary>
 internal static class MetanuiSymbols
@@ -47,11 +48,48 @@ internal static class MetanuiSymbols
     public static bool IsBuilder(ITypeSymbol type) =>
         type is INamedTypeSymbol { Name: "Action", Arity: 1 } action && IsIn(action, "System");
 
+    /// <summary>A reader: <c>System.Func&lt;T&gt;</c>.</summary>
+    public static bool IsReader(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "Func", Arity: 1 } func && IsIn(func, "System");
+
     /// <summary>A <c>Render</c> override of a component: the declarative source the generator reads.</summary>
     public static bool IsRenderOverride(IMethodSymbol method) =>
         method is { Name: RuntimeNames.RenderMethod, IsOverride: true, Parameters.Length: 0 }
         && method.ContainingType is { } type
         && IsComponent(type);
+
+    /// <summary>
+    /// What a node modifier sets (<c>[NodeModifier(kind, target)]</c>), or null when the method is not a
+    /// modifier, or names a kind this generator does not know.
+    /// </summary>
+    /// <remarks>
+    /// The kind is matched by its member name, not its number, so reordering
+    /// <c>Metanui.Ui.NodeModifierKind</c> cannot silently change what is read.
+    /// </remarks>
+    public static NodeModifier? ReadNodeModifier(IMethodSymbol method)
+    {
+        var attribute = method
+            .OriginalDefinition.GetAttributes()
+            .FirstOrDefault(candidate => HasName(candidate, RuntimeNames.NodeModifierAttribute));
+
+        if (attribute is not { ConstructorArguments.Length: 2 })
+        {
+            return null;
+        }
+
+        var kind = attribute.ConstructorArguments[0];
+        var kindName = kind
+            .Type?.GetMembers()
+            .OfType<IFieldSymbol>()
+            .FirstOrDefault(member =>
+                member.HasConstantValue && Equals(member.ConstantValue, kind.Value)
+            )
+            ?.Name;
+
+        return Enum.TryParse<NodeModifierKind>(kindName, out var known)
+            ? new NodeModifier(known, (string)attribute.ConstructorArguments[1].Value!)
+            : null;
+    }
 
     private static INamedTypeSymbol? SelfType(INamedTypeSymbol type)
     {

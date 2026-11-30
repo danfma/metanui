@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Metanui.Ui.Generators.Symbols;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -76,6 +77,16 @@ internal sealed class RenderCallClassifier(SemanticModel model, CancellationToke
 
     private static RenderCall ClassifyBound(InvocationExpressionSyntax call, IMethodSymbol method)
     {
+        if (MetanuiSymbols.ReadNodeModifier(method) is not null)
+        {
+            return RenderCall.Of(RenderCallKind.Modifier);
+        }
+
+        if (IsNodeFactory(method))
+        {
+            return RenderCall.Of(RenderCallKind.NodeFactory);
+        }
+
         if (IsTextShortcut(call, method))
         {
             return RenderCall.Of(RenderCallKind.TextElement);
@@ -86,10 +97,23 @@ internal sealed class RenderCallClassifier(SemanticModel model, CancellationToke
             return RenderCall.Of(RenderCallKind.Text);
         }
 
-        return MetanuiSymbols.IsRenderOnly(method)
-            ? RenderCall.Of(RenderCallKind.RenderOnly)
-            : RenderCall.Other;
+        if (!MetanuiSymbols.IsRenderOnly(method))
+        {
+            return RenderCall.Other;
+        }
+
+        return RenderCall.Of(
+            method.Name == RuntimeNames.KeyedByMethod
+                ? RenderCallKind.KeyedBy
+                : RenderCallKind.OtherRenderOnly
+        );
     }
+
+    /// <summary>A render-only factory taking nothing and returning a node, next to its builder overload (<c>Box()</c>).</summary>
+    private static bool IsNodeFactory(IMethodSymbol method) =>
+        method is { ReturnsVoid: false, Parameters.Length: 0 }
+        && MetanuiSymbols.IsRenderOnly(method)
+        && HasBuilderOverload(method);
 
     private ComponentShape? FindComponent(InvocationExpressionSyntax call)
     {

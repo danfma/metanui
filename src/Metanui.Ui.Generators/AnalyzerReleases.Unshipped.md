@@ -19,3 +19,7 @@ MUI0011 | Metanui.Render | Error | GeneratorDiagnostics
 MUI0012 | Metanui.Render | Error | GeneratorDiagnostics
 MUI0013 | Metanui.Render | Error | GeneratorDiagnostics
 MUI0014 | Metanui.Render | Error | GeneratorDiagnostics
+MUI0015 | Metanui.Render | Error | GeneratorDiagnostics
+MUI0017 | Metanui.Render | Error | GeneratorDiagnostics
+MUI0018 | Metanui.Render | Error | GeneratorDiagnostics
+MUI0019 | Metanui.Render | Error | GeneratorDiagnostics

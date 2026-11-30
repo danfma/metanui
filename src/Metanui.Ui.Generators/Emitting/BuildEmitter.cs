@@ -54,6 +54,9 @@ internal sealed class BuildEmitter
             case VerbatimNode verbatim:
                 Verbatim(verbatim.Code);
                 break;
+            case SequenceNode sequence:
+                EmitAll(sequence.Nodes);
+                break;
             case ElementNode element:
                 Block($"{element.Factory}({element.Variable} =>", element.Body, "});");
                 break;
