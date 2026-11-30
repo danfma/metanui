@@ -85,16 +85,35 @@ compared Flat with Flat); the style must be set in the csproj (Metano #857: no p
 even Configuration; fix proposed as a CLI `--property` plus forwarding of every `@(CompilerVisibleProperty)`).
 
 ## Phase 3: Razor editor check
-Status: Not started
+Status: Complete (skipped by the maintainer)
 
-- [ ] `spikes/razor-editor`: a plain `Microsoft.NET.Sdk` project with a `.razor` file using our components;
+- [x] `spikes/razor-editor`: a plain `Microsoft.NET.Sdk` project with a `.razor` file using our components;
   the maintainer opens it in Rider / VS Code and reports what the editor shows (false errors, completion).
 
 ### Phase Summary
-_(write when phase completes)_
+Closed 2026-11-30 without the editor check: the maintainer chose option D for now, so Razor as a front-end
+stays unvalidated. The projects and the checklist (`spikes/razor-editor/README.md`) stay on this branch for
+when it comes back. A language of our own (a TSRX-like `.mui` file) was weighed and deferred: the parser and
+generator are weeks of work, but editor support for embedded C# needs a projection language server (months,
+no Volar equivalent in C#); it would plug in as a second front-end over the same IR.
 
 ## Final Recap
-_(write when all phases complete)_
+Outcome: positive. A Roslyn incremental source generator turns a declarative `Render()` (option D: statement
+control flow, automatic tracking, components called as functions) into the imperative `Build()`, and Metano
+transpiles the generated code, so one source runs on .NET and on the web. The maintainer accepted option D on
+2026-11-30; the next step is a real plan, not a merge of this branch.
+
+- Proven: generator output is transpiled; `[Ignore]`d `Render` and the generated component stubs are not
+  emitted; `.Value` reads outside lambdas decide what gets a binding; dynamic `if` becomes `Show`, `foreach`
+  becomes item-keyed `For`; component calls get completion and type checks through stubs.
+- Measured: a flat, Solid-style emission brings no runtime gain on the fake DOM and a slightly larger bundle,
+  so the back-end targets the builder API. The generator's value is ergonomics.
+- Open for the real plan: a truly incremental pipeline (the spike reprocesses the whole compilation); the
+  `foreach` key syntax; the element tag convention (the flat style used the factory name); the `Render`
+  subset and its diagnostics; `[Ignore]` repeated on every override until Metano #856; MSBuild properties
+  not reaching Metano's workspace (#857); no source maps, so web debugging lands in the generated `Build`;
+  generator tests (none in the spike); review by the mandatory reviewers (the spike code was not reviewed).
 
 ## Deployment Plan
-Spike: not deployed. A positive result becomes a real plan.
+Spike: not deployed and not merged. The branch `spike/render-generator` stays as reference; the findings are
+recorded in `docs/design/0002-dsl-binding.md` on `main`, and the real implementation gets its own plan.
