@@ -1,3 +1,4 @@
+import { throwError } from "metano-runtime";
 import { List, type IReadOnlyList } from "metano-runtime/system/collections";
 import { InvalidOperationException } from "metano-runtime/system/exceptions/invalid-operation-exception";
 import { Scenario, ScenarioRunner, type IExpect } from "metanui-reactive-scenarios/metanui/reactive/scenarios";
@@ -8,7 +9,7 @@ import { FakeHost } from "./fakes/fake-host.js";
 import { FakeViews } from "./fakes/fake-views.js";
 
 export class RenderScenarios {
-  static readonly all: Scenario[] = [new Scenario("disposing the render removes every node and stops the tree", RenderScenarios.disposingTheRenderRemovesEveryNodeAndStopsTheTree), new Scenario("a render that throws leaves no node behind", RenderScenarios.aRenderThatThrowsLeavesNoNodeBehind)];
+  static readonly all: Scenario[] = [new Scenario("disposing the render removes every node and stops the tree", RenderScenarios.disposingTheRenderRemovesEveryNodeAndStopsTheTree), new Scenario("a render that throws leaves no node behind", RenderScenarios.aRenderThatThrowsLeavesNoNodeBehind), new Scenario("a render that throws keeps its error when a cleanup throws too", RenderScenarios.aRenderThatThrowsKeepsItsErrorWhenACleanupThrowsToo)];
 
   private constructor() { }
 
@@ -43,6 +44,21 @@ export class RenderScenarios {
       throw new InvalidOperationException("boom");
     }));
     expect.equal("boom", error?.message ?? null, "error");
+    expect.equal(0, host.container.childCount, "no node left");
+  }
+
+  private static aRenderThatThrowsKeepsItsErrorWhenACleanupThrowsToo(expect: IExpect): void {
+    const host = new FakeHost();
+    let cleanups = 0;
+    const error = ScenarioRunner.catch(() => host.render(() => {
+      Reactivity.onCleanup(() => cleanups = (cleanups + 1) | 0);
+      Reactivity.onCleanup(() => throwError(new InvalidOperationException("cleanup")));
+      Reactivity.onCleanup(() => cleanups = (cleanups + 1) | 0);
+      FakeViews.labelText("a");
+      throw new InvalidOperationException("boom");
+    }));
+    expect.equal("boom", error?.message ?? null, "the render's error wins");
+    expect.equal(2, cleanups, "the cleanups on both sides of the throwing one run");
     expect.equal(0, host.container.childCount, "no node left");
   }
 }

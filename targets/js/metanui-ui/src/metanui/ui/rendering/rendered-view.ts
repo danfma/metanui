@@ -20,7 +20,7 @@ export class RenderedView implements IDisposable {
       try {
         Builder.run(port, container, null, topLevel, build);
       } catch (_err) {
-        view.dispose();
+        RenderedView.disposeAfterFailedBuild(view);
         throw _err;
       }
 
@@ -30,6 +30,13 @@ export class RenderedView implements IDisposable {
 
   dispose(): void {
     this._disposeRoot();
+  }
+
+  private static disposeAfterFailedBuild(view: RenderedView): void {
+    try {
+      view.dispose();
+    } catch {
+    }
   }
 
   [Symbol.dispose](): void {

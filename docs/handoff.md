@@ -75,9 +75,8 @@ Parked for a follow-up; it predates the Metano 3.2 branch (reproduced on 2150c1e
 ## Next steps
 
 0. **Render generator (option D), accepted 2026-11-30:** write the real plan from the spike record in `docs/design/0002-dsl-binding.md` ("Spike: render generator"), reusing the spike code on `spike/render-generator` after review. Ask the maintainer how it ranks against the DSL v1 follow-ups below.
-1. **DSL v1 follow-ups** (what the final review left open; none blocks the merge). Do the first item of the first group first.
+1. **DSL v1 follow-ups** (what the final review left open; none blocks the merge). The `RenderedView` catch is fixed (a render's error now wins over a cleanup error thrown by its disposal).
    - **Correctness:**
-     - `RenderedView` catch: a cleanup error thrown by `Dispose` masks the user's exception (do this first);
      - `View.Text(Func)` returns no handle, so a text binding cannot be disposed early.
    - **Performance:**
      - port Solid's small-move path to `KeyedMap` (swap of two distant rows is about 9× Solid, `docs/design/0001-reactive-core-ts-audit.md` section 14);

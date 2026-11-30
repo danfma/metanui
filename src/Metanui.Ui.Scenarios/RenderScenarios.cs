@@ -19,6 +19,10 @@ public static class RenderScenarios
             "a render that throws leaves no node behind",
             ARenderThatThrowsLeavesNoNodeBehind
         ),
+        new Scenario(
+            "a render that throws keeps its error when a cleanup throws too",
+            ARenderThatThrowsKeepsItsErrorWhenACleanupThrowsToo
+        ),
     ];
 
     private static void DisposingTheRenderRemovesEveryNodeAndStopsTheTree(IExpect expect)
@@ -68,6 +72,27 @@ public static class RenderScenarios
         );
 
         expect.Equal("boom", error?.Message, "error");
+        expect.Equal(0, host.Container.ChildCount, "no node left");
+    }
+
+    private static void ARenderThatThrowsKeepsItsErrorWhenACleanupThrowsToo(IExpect expect)
+    {
+        var host = new FakeHost();
+        var cleanups = 0;
+
+        var error = ScenarioRunner.Catch(() =>
+            host.Render(() =>
+            {
+                Reactivity.OnCleanup(() => cleanups++);
+                Reactivity.OnCleanup(() => throw new InvalidOperationException("cleanup"));
+                Reactivity.OnCleanup(() => cleanups++);
+                Label("a");
+                throw new InvalidOperationException("boom");
+            })
+        );
+
+        expect.Equal("boom", error?.Message, "the render's error wins");
+        expect.Equal(2, cleanups, "the cleanups on both sides of the throwing one run");
         expect.Equal(0, host.Container.ChildCount, "no node left");
     }
 }
