@@ -19,17 +19,11 @@ public sealed partial class CounterList : Component<CounterList>
     [Ignore] // Metano #856: until Ignore is inherited from Component.Render.
     protected override void Render()
     {
-        using (Section(out var section))
+        using (Section().ClassName("counter-list"))
         {
-            section.ClassName = "counter-list";
             H2("Counters");
             P($"In list: {_entries.Value.Count}");
-
-            using (Button(out var add))
-            {
-                add.TextContent = "Add counter";
-                add.OnClick(AddCounter);
-            }
+            Button().TextContent("Add counter").OnClick(AddCounter);
 
             // A hint that exercises Show: a condition on reactive state becomes Show, which swaps
             // the branch when it changes.

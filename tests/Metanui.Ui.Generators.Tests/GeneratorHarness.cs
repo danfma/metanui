@@ -24,7 +24,8 @@ internal static class GeneratorHarness
             public string ClassName { get; set; } = "";
         }
 
-        public static class Elements
+        [RenderNodes]
+        public static partial class Elements
         {
             public static void Box(System.Action<Element> build) { }
 
@@ -32,12 +33,11 @@ internal static class GeneratorHarness
 
             [Ignore, RenderOnly]
             public static void Label(string text) => throw new RenderOnlyException();
+        }
 
-            [Ignore, RenderOnly]
-            public static System.IDisposable Box(out Element element) => throw new RenderOnlyException();
-
-            [Ignore, RenderOnly]
-            public static System.IDisposable Box() => throw new RenderOnlyException();
+        public static class ElementEvents
+        {
+            public static void OnPick(this Element element, System.Action handler) { }
         }
         """;
 
@@ -63,7 +63,22 @@ internal static class GeneratorHarness
     public static SyntaxTree Parse(string source, string path, bool withUsings = true) =>
         CSharpSyntaxTree.ParseText(withUsings ? Usings + source : source, ParseOptions, path);
 
-    public static CSharpCompilation Compile(params SyntaxTree[] trees) =>
+    /// <summary>
+    /// Compiles the sources over the platform, whose node surface (<c>[RenderNodes]</c>) is generated
+    /// first, as it would be in the platform's own assembly.
+    /// </summary>
+    public static Compilation Compile(params SyntaxTree[] trees)
+    {
+        var compilation = CompileRaw(trees);
+
+        CSharpGeneratorDriver
+            .Create([new NodeSurfaceGenerator().AsSourceGenerator()], parseOptions: ParseOptions)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var withSurface, out _);
+
+        return withSurface;
+    }
+
+    private static CSharpCompilation CompileRaw(params SyntaxTree[] trees) =>
         CSharpCompilation.Create(
             "Components",
             [CSharpSyntaxTree.ParseText(Platform, ParseOptions, "Platform.cs"), .. trees],

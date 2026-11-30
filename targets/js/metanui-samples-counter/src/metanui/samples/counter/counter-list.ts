@@ -47,13 +47,13 @@ export class CounterList extends Component<CounterList> {
   }
 
   override build(): void {
-    section((section) => {
-      section.className = "counter-list";
+    section((__scope0) => {
+      __scope0.className = "counter-list";
       h2((__node0) => View.textString("Counters"));
       p((__node1) => View.textFuncOfString(() => `In list: ${this._entries.value.count}`));
-      button((add) => {
-        add.textContent = "Add counter";
-        onClick(add, this.addCounter.bind(this));
+      button((__scope1) => {
+        __scope1.textContent = "Add counter";
+        onClick(__scope1, this.addCounter.bind(this));
       });
       View.show(() => this._entries.value.count === 0, () => {
         span((__node2) => View.textString("No counters yet"));

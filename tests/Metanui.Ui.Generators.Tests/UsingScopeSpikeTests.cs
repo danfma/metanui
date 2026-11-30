@@ -1,100 +1,69 @@
 namespace Metanui.Ui.Generators.Tests;
 
-/// <summary>Spike: <c>using (Box(out var box)) { ... }</c> as an alternative element form in Render.</summary>
+/// <summary>Spike (fluent nodes): node chains and <c>using</c> scopes as element forms in Render.</summary>
 public sealed class UsingScopeSpikeTests
 {
     private const string Fields = """
         private readonly Signal<int> _count = Reactivity.Signal(0);
 
+        private readonly Signal<string> _name = Reactivity.Signal("x");
+
         private readonly Signal<bool> _open = Reactivity.Signal(false);
         """;
 
     [Test]
-    public async Task AUsingScopeEmitsTheSameBuildAsABuilderLambda()
+    public async Task AFluentNodeEmitsTheSameBuildAsABuilderLambda()
     {
-        var lambda = GeneratorHarness.Run(
-            $$"""
-            public sealed partial class Sample : Component<Sample>
+        var lambda = Run(
+            """
+            Box(row =>
             {
-                {{Fields}}
+                row.ClassName = "row";
+                row.Text = $"{_count.Value}";
+                row.OnPick(Pick);
+                Label($"{_count.Value}");
 
-                [Ignore]
-                protected override void Render()
+                Box(inner =>
                 {
-                    Box(row =>
+                    inner.Text = _name.Value;
+
+                    if (_open.Value)
                     {
-                        row.ClassName = "row";
-                        Label($"{_count.Value}");
-
-                        Box(inner =>
-                        {
-                            inner.Text = $"{_count.Value}";
-
-                            if (_open.Value)
-                            {
-                                Label("open");
-                            }
-                        });
-                    });
-                }
-            }
+                        Label("open");
+                    }
+                });
+            });
             """
         );
-        var scoped = GeneratorHarness.Run(
-            $$"""
-            public sealed partial class Sample : Component<Sample>
+        var fluent = Run(
+            """
+            using (var row = Box().ClassName("row").Text($"{_count.Value}").OnPick(Pick))
             {
-                {{Fields}}
+                Label($"{_count.Value}");
 
-                [Ignore]
-                protected override void Render()
+                using (var inner = Box().Text(_name))
                 {
-                    using (Box(out var row))
+                    if (_open.Value)
                     {
-                        row.ClassName = "row";
-                        Label($"{_count.Value}");
-
-                        using (Box(out var inner))
-                        {
-                            inner.Text = $"{_count.Value}";
-
-                            if (_open.Value)
-                            {
-                                Label("open");
-                            }
-                        }
+                        Label("open");
                     }
                 }
             }
             """
         );
 
-        await Assert.That(scoped.DiagnosticIds).IsEmpty();
-        await Assert.That(scoped.CompileErrors).IsEmpty();
-        await Assert.That(scoped.Code).IsEqualTo(lambda.Code);
+        await Assert.That(fluent.DiagnosticIds).IsEmpty();
+        await Assert.That(fluent.CompileErrors).IsEmpty();
+        await Assert.That(fluent.Code).IsEqualTo(lambda.Code);
     }
 
     [Test]
-    public async Task AScopeWithoutAnElementGetsAFreshBuilderName()
+    public async Task ALeafNodeIsOneStatementAndAReaderIsDynamic()
     {
-        var run = GeneratorHarness.Run(
+        var run = Run(
             """
-            public sealed partial class Sample : Component<Sample>
-            {
-                [Ignore]
-                protected override void Render()
-                {
-                    using (Box())
-                    {
-                        Label("a");
-
-                        using (Box())
-                        {
-                            Label("b");
-                        }
-                    }
-                }
-            }
+            Box().ClassName("leaf").Text(() => $"{_count.Value}");
+            using (Box()) { Label("child"); }
             """
         );
 
@@ -103,21 +72,18 @@ public sealed class UsingScopeSpikeTests
         await Assert
             .That(run.Code)
             .Contains(
-                "Box(__scope0 =>\n{\nLabel(__node0 => global::Metanui.Ui.View.Text(\"a\"));\nBox(__scope1 =>"
+                "Box(__scope0 =>\n{\n__scope0.ClassName = \"leaf\";\nglobal::Metanui.Ui.View.Bind(() => __scope0.Text = $\"{_count.Value}\");\n});\nBox(__scope1 =>\n{\nLabel("
             );
     }
 
     [Test]
-    public async Task AScopeOutsideRenderIsMui0007()
+    public async Task ANodeFactoryOutsideRenderIsMui0007()
     {
         var diagnostics = await GeneratorHarness.Analyze(
             """
             public static class Elsewhere
             {
-                public static void Build()
-                {
-                    using (Box(out var row)) { }
-                }
+                public static void Build() => Box().ClassName("x");
             }
             """
         );
@@ -126,4 +92,22 @@ public sealed class UsingScopeSpikeTests
             .That(diagnostics.Select(diagnostic => diagnostic.Id))
             .IsEquivalentTo(["MUI0007"]);
     }
+
+    private static GeneratorRun Run(string render) =>
+        GeneratorHarness.Run(
+            $$"""
+            public sealed partial class Sample : Component<Sample>
+            {
+                {{Fields}}
+
+                [Ignore]
+                protected override void Render()
+                {
+                    {{render}}
+                }
+
+                private void Pick() { }
+            }
+            """
+        );
 }

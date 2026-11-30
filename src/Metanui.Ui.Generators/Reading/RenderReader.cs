@@ -80,9 +80,7 @@ internal sealed class RenderReader(
 
         return statement switch
         {
-            UsingStatementSyntax { Expression: InvocationExpressionSyntax call } scope
-                when _calls.Classify(call).Kind == RenderCallKind.ScopedElement =>
-                ReadScopedElement(scope, call),
+            UsingStatementSyntax scope when ReadScope(scope) is { } element => element,
             ForEachStatementSyntax loop => ReadForEach(loop),
             IfStatementSyntax branch => ReadIf(branch),
             _ => Unsupported(statement),
@@ -90,6 +88,11 @@ internal sealed class RenderReader(
     }
 
     private RenderNode ReadExpressionStatement(ExpressionSyntax expression) =>
+        NodeChain(expression) is { } nodes
+            ? ReadChain(nodes.Root, nodes.Modifiers, null, null)
+            : ReadPlainExpressionStatement(expression);
+
+    private RenderNode ReadPlainExpressionStatement(ExpressionSyntax expression) =>
         expression switch
         {
             InvocationExpressionSyntax call => ReadCall(call),
@@ -143,33 +146,168 @@ internal sealed class RenderReader(
     }
 
     /// <summary>
-    /// Spike: <c>using (Box(out var box)) { ... }</c> is <c>Box(box =&gt; { ... })</c>; without an
-    /// <c>out</c> variable the builder parameter gets a fresh name.
+    /// Spike (fluent nodes): <c>using (var box = Box().ClassName("x")) { ... }</c> or
+    /// <c>using (Box()) { ... }</c> is the element <c>Box(box =&gt; { box.ClassName = "x"; ... })</c>.
     /// </summary>
-    private ElementNode ReadScopedElement(
-        UsingStatementSyntax scope,
-        InvocationExpressionSyntax call
+    private ElementNode? ReadScope(UsingStatementSyntax scope)
+    {
+        var (chain, name) = scope switch
+        {
+            { Declaration.Variables: { Count: 1 } variables }
+                when variables[0].Initializer is { } initializer => (
+                initializer.Value,
+                (SyntaxToken?)variables[0].Identifier
+            ),
+            { Expression: { } expression } => (expression, null),
+            _ => (null, null),
+        };
+
+        if (chain is null || NodeChain(chain) is not { } nodes)
+        {
+            return null;
+        }
+
+        return ReadChain(nodes.Root, nodes.Modifiers, name, scope.Statement);
+    }
+
+    /// <summary>
+    /// Spike (fluent nodes): a chain <c>Box().A(x).B(y)</c> whose root is a render-only node factory,
+    /// with its modifiers in call order.
+    /// </summary>
+    private (
+        InvocationExpressionSyntax Root,
+        List<InvocationExpressionSyntax> Modifiers
+    )? NodeChain(ExpressionSyntax expression)
+    {
+        var modifiers = new List<InvocationExpressionSyntax>();
+        var current = expression;
+
+        while (
+            current
+                is InvocationExpressionSyntax
+                {
+                    Expression: MemberAccessExpressionSyntax member
+                } call
+            && !IsNodeFactory(call)
+        )
+        {
+            modifiers.Insert(0, call);
+            current = member.Expression;
+        }
+
+        return current is InvocationExpressionSyntax root && IsNodeFactory(root)
+            ? (root, modifiers)
+            : null;
+    }
+
+    private bool IsNodeFactory(InvocationExpressionSyntax call) =>
+        call.ArgumentList.Arguments.Count == 0
+        && _calls.Classify(call).Kind == RenderCallKind.ScopedElement;
+
+    /// <summary>
+    /// The element of a node chain: each modifier naming a settable property of the element becomes a
+    /// property write (a signal or a reader argument is dynamic); any other modifier (an event) is
+    /// called on the element as written. <paramref name="children" />, if any, follow.
+    /// </summary>
+    private ElementNode ReadChain(
+        InvocationExpressionSyntax root,
+        List<InvocationExpressionSyntax> modifiers,
+        SyntaxToken? name,
+        StatementSyntax? children
     )
     {
-        _readCalls.Add(call);
+        _readCalls.Add(root);
 
-        var declared = call
-            .ArgumentList.Arguments.Select(argument => argument.Expression)
-            .OfType<DeclarationExpressionSyntax>()
-            .Select(declaration => declaration.Designation)
-            .OfType<SingleVariableDesignationSyntax>()
-            .Select(designation => designation.Identifier)
-            .FirstOrDefault();
-        var variable = declared == default ? $"__scope{_nextScope++}" : declared.Text;
+        var variable = name?.Text ?? $"__scope{_nextScope++}";
+        var element = NodeElementType(root);
+        var body = new List<RenderNode>();
 
-        _elements.Push(declared == default ? variable : declared.ValueText);
+        foreach (var modifier in modifiers)
+        {
+            body.Add(ReadModifier(variable, element, modifier));
+        }
 
-        var body = ReadEmbedded(scope.Statement);
+        if (children is not null)
+        {
+            _elements.Push(name?.ValueText ?? variable);
+            body.AddRange(ReadEmbedded(children));
+            _elements.Pop();
+        }
 
-        _elements.Pop();
-
-        return new ElementNode(call.Expression.ToString(), variable, body);
+        return new ElementNode(FactoryName(root), variable, body);
     }
+
+    private RenderNode ReadModifier(
+        string variable,
+        ITypeSymbol? element,
+        InvocationExpressionSyntax modifier
+    )
+    {
+        var name = ((MemberAccessExpressionSyntax)modifier.Expression).Name.Identifier.ValueText;
+        var arguments = modifier.ArgumentList.Arguments;
+
+        if (element is null || !HasSettableProperty(element, name) || arguments.Count != 1)
+        {
+            return new VerbatimNode($"{variable}.{name}{modifier.ArgumentList};");
+        }
+
+        return new AssignNode(
+            $"{variable}.{name}",
+            ModifierValue(modifier, arguments[0].Expression)
+        );
+    }
+
+    /// <summary>A value as written (tracked as usual), a signal or computed (its <c>Value</c>), or a reader (its body, or a call).</summary>
+    private RenderExpression ModifierValue(
+        InvocationExpressionSyntax modifier,
+        ExpressionSyntax argument
+    )
+    {
+        var parameter = (model.GetSymbolInfo(modifier, cancellation).Symbol as IMethodSymbol)
+            ?.Parameters[0]
+            .Type;
+
+        if (parameter is INamedTypeSymbol cell && MetanuiSymbols.IsReactiveCell(cell))
+        {
+            return new RenderExpression($"{Operand(argument)}.Value", isDynamic: true);
+        }
+
+        if (parameter is INamedTypeSymbol { Name: "Func", Arity: 1 })
+        {
+            return argument is ParenthesizedLambdaExpressionSyntax { ExpressionBody: { } body }
+                ? new RenderExpression(body.ToString(), isDynamic: true)
+                : new RenderExpression($"{Operand(argument)}()", isDynamic: true);
+        }
+
+        return ReadExpression(argument);
+    }
+
+    private static string Operand(ExpressionSyntax expression) =>
+        expression is IdentifierNameSyntax or MemberAccessExpressionSyntax
+            ? expression.ToString()
+            : $"({expression})";
+
+    private ITypeSymbol? NodeElementType(InvocationExpressionSyntax root) =>
+        model.GetSymbolInfo(root, cancellation).Symbol is IMethodSymbol factory
+            ? factory
+                .ContainingType.GetMembers(factory.Name)
+                .OfType<IMethodSymbol>()
+                .Where(sibling =>
+                    sibling.Parameters.Length == 1
+                    && MetanuiSymbols.IsBuilder(sibling.Parameters[0].Type)
+                )
+                .Select(sibling => ((INamedTypeSymbol)sibling.Parameters[0].Type).TypeArguments[0])
+                .FirstOrDefault()
+            : null;
+
+    private static bool HasSettableProperty(ITypeSymbol element, string name) =>
+        new[] { element }
+            .Concat(element.AllInterfaces)
+            .SelectMany(type => type.GetMembers(name).OfType<IPropertySymbol>())
+            .Any(property => property.SetMethod is not null);
+
+    private static string FactoryName(InvocationExpressionSyntax root) =>
+        root.Expression.ToString();
 
     private RenderNode ReadComponent(InvocationExpressionSyntax call, ComponentShape shape)
     {

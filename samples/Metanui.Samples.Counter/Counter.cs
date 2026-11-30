@@ -22,32 +22,17 @@ public sealed partial class Counter : Component<Counter>
         // Metano #849: `OnRemove is { } onRemove` on a delegate reports MS0045.
         var onRemove = OnRemove;
 
-        using (Div(out var row))
+        using (Div().ClassName("counter"))
         {
-            row.ClassName = "counter";
             // Reads Label.Value and count.Value, so the generator binds the text: it follows both.
             Span($"{Label.Value}: {count.Value}");
-
-            using (Button(out var minus))
-            {
-                minus.TextContent = "-1";
-                minus.OnClick(() => count.Update(c => c - 1));
-            }
-
-            using (Button(out var plus))
-            {
-                plus.TextContent = "+1";
-                plus.OnClick(() => count.Update(c => c + 1));
-            }
+            Button().TextContent("-1").OnClick(() => count.Update(c => c - 1));
+            Button().TextContent("+1").OnClick(() => count.Update(c => c + 1));
 
             // No reactive read in the condition, so it stays a plain if, decided once at build time.
             if (onRemove is not null)
             {
-                using (Button(out var remove))
-                {
-                    remove.TextContent = "remove";
-                    remove.OnClick(onRemove);
-                }
+                Button().TextContent("remove").OnClick(onRemove);
             }
         }
     }

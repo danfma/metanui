@@ -3,6 +3,7 @@
     <RootNamespace>Metanui.Ui.Web</RootNamespace>
     <MetanoOutputDir>../../targets/js/metanui-ui-web/src</MetanoOutputDir>
     <MetanoClean>true</MetanoClean>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Metano" />
@@ -11,5 +12,11 @@
   <ItemGroup>
     <ProjectReference Include="../Metanui.Reactive/Metanui.Reactive.csproj" />
     <ProjectReference Include="../Metanui.Ui/Metanui.Ui.csproj" />
+    <!-- Spike (fluent nodes): generates the render-only node surface of Html. -->
+    <ProjectReference
+      Include="../Metanui.Ui.Generators/Metanui.Ui.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
   </ItemGroup>
 </Project>
