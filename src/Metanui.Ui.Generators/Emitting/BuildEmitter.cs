@@ -54,6 +54,9 @@ internal sealed class BuildEmitter
             case VerbatimNode verbatim:
                 Verbatim(verbatim.Code);
                 break;
+            case BoundCallNode call:
+                Line($"{View}.Bind(() => {call.Code});");
+                break;
             case SequenceNode sequence:
                 EmitAll(sequence.Nodes);
                 break;
@@ -136,11 +139,23 @@ internal sealed class BuildEmitter
         {
             foreach (var argument in component.Arguments)
             {
-                Line($"{variable}.{argument.Property} = {PropValue(argument)};");
+                EmitArgument(variable, argument);
             }
         });
 
         Line("});");
+    }
+
+    private void EmitArgument(string component, ComponentArgument argument)
+    {
+        if (argument.Body is null)
+        {
+            Line($"{component}.{argument.Property} = {PropValue(argument)};");
+
+            return;
+        }
+
+        Block($"{component}.{argument.Property} = () =>", argument.Body, "};");
     }
 
     private void Block(string head, IReadOnlyList<RenderNode> body, string close)

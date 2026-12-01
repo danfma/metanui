@@ -1,5 +1,5 @@
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Metanui.Ui.Generators.Razor;
 
@@ -41,7 +41,11 @@ internal sealed class RazorElement(
 }
 
 /// <summary>An attribute: its name (<c>class</c>, <c>@onclick</c>, <c>Label</c>) and its value as written.</summary>
-internal sealed class RazorAttribute(string name, string rawValue, IReadOnlyList<RazorSegment> segments)
+internal sealed class RazorAttribute(
+    string name,
+    string rawValue,
+    IReadOnlyList<RazorSegment> segments
+)
 {
     public string Name { get; } = name;
 
@@ -59,8 +63,11 @@ internal sealed class RazorStatement(string code) : RazorNode
 }
 
 /// <summary><c>@if (c) { ... } else if ... else { ... }</c>.</summary>
-internal sealed class RazorIf(string condition, IReadOnlyList<RazorNode> then, IReadOnlyList<RazorNode>? otherwise)
-    : RazorNode
+internal sealed class RazorIf(
+    string condition,
+    IReadOnlyList<RazorNode> then,
+    IReadOnlyList<RazorNode>? otherwise
+) : RazorNode
 {
     public string Condition { get; } = condition;
 
@@ -107,7 +114,12 @@ internal sealed class RazorDocument(
     /// </summary>
     public RazorDocument WithUsings(IReadOnlyList<string> imports) =>
         new(
-            [.. imports.Concat(Usings).Where(directive => !directive.StartsWith("Microsoft.AspNetCore")).Distinct()],
+            [
+                .. imports
+                    .Concat(Usings)
+                    .Where(directive => !directive.StartsWith("Microsoft.AspNetCore"))
+                    .Distinct(),
+            ],
             Namespace,
             Body,
             Code,

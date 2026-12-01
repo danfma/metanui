@@ -67,3 +67,30 @@ Status: In progress
   attribute, but gets no event completion or handler typing.
 - Rider (via its MCP lint): 0 errors and 0 warnings on `Counter.razor`, `CounterList.razor`, `_Imports.razor`
   and `CounterApp.cs`, only allocation hints. Build clean; smoke 5/5; .NET 247, Bun 222.
+
+## Phase 4: A real component (2026-12-01)
+Status: Complete (editor check pending: Rider's MCP was disconnected)
+- [x] The design-time base moved to a real assembly, `src/Metanui.Ui.Razor` (ASP.NET reference, no Metano),
+  because Razor only sees a base's `[Parameter] ChildContent` through metadata, never through another
+  generator's output. Metano accepts the project reference without transpiling it. The generator now emits only
+  the per-component `Create` partials at design time.
+- [x] Component children: `<Card Title="x">...</Card>` becomes `content: () => { ... }`, which the reader reads
+  as a render body (`ComponentArgument.Body`), emitted as `card.Content = () => { ... }`. `@ChildContent` in
+  the markup becomes `Content?.Invoke()`.
+- [x] Attributes: any unmapped attribute becomes `element.SetAttribute(name, text)`. `SetAttribute` and
+  `RemoveAttribute` were added to the `[External] HTMLElement` and to the fake DOM. A call on an element that
+  reads reactive state is bound (`BoundCallNode`), as a property write is.
+- [x] `@bind="x.Value"` on a text field becomes the value bound plus `OnInput(v => x.Value = v)`;
+  `@bind:event` is ignored, since Metanui always binds on input.
+- [x] A reader bug found by the evaluation, valid for C# `Render` too: a parenthesized expression had no
+  operation (`GetOperation` returns null in C#), so `x.Disabled = (draft.Value.Length == 0)` was not bound.
+  Fixed by unwrapping parentheses, with a test.
+- [x] `TodoList.razor` + `Card.razor` + `TodoItem.cs` in the sample, evaluated by
+  `tests/js/counter-web/todo-list.test.ts` (3 tests) on the fake DOM. It covers:
+  - the card's children;
+  - the two-way draft, and the add button enabled by state;
+  - a derived count;
+  - a keyed list with a checkbox, a dynamic class and a `data-id`;
+  - a filter.
+  All pass. Bun 225, .NET 248.
+- Not done: `#line` mapping; `@bind` on checkboxes and selects; null/boolean attribute removal; VS Code.

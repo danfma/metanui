@@ -99,7 +99,12 @@ internal sealed class ComponentNode(string type, IReadOnlyList<ComponentArgument
 }
 
 /// <summary>One named argument of a component call, bound to the property it sets.</summary>
-internal sealed class ComponentArgument(string property, bool isProp, RenderExpression value)
+internal sealed class ComponentArgument(
+    string property,
+    bool isProp,
+    RenderExpression value,
+    IReadOnlyList<RenderNode>? body = null
+)
 {
     public string Property { get; } = property;
 
@@ -107,6 +112,21 @@ internal sealed class ComponentArgument(string property, bool isProp, RenderExpr
     public bool IsProp { get; } = isProp;
 
     public RenderExpression Value { get; } = value;
+
+    /// <summary>
+    /// The children, for <c>Content</c>: the argument's lambda read as a render body, so its nodes are
+    /// rewritten like the rest of <c>Render</c>. Null for any other argument.
+    /// </summary>
+    public IReadOnlyList<RenderNode>? Body { get; } = body;
+}
+
+/// <summary>
+/// A call on an element that reads reactive state (<c>box.SetAttribute("title", name.Value)</c>): bound, so it
+/// runs again when what it read changes, as a property write is.
+/// </summary>
+internal sealed class BoundCallNode(string code) : RenderNode
+{
+    public string Code { get; } = code;
 }
 
 /// <summary>A C# expression and whether it reads reactive state when evaluated.</summary>

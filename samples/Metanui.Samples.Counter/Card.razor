@@ -1,0 +1,10 @@
+@namespace Metanui.Samples.Counter
+@* A titled box around whatever is written between its tags. *@
+<section class="card">
+    <h3>@Title.Value</h3>
+    @ChildContent
+</section>
+
+@code {
+    [Parameter] public Prop<string> Title { get; set; } = "";
+}

@@ -12,7 +12,15 @@ namespace Metanui.Ui.Generators.Razor;
 /// <remarks>Spike: a hand-written scanner, not Razor's parser.</remarks>
 internal sealed class RazorParser
 {
-    private static readonly HashSet<string> VoidElements = ["input", "br", "hr", "img", "meta", "link"];
+    private static readonly HashSet<string> VoidElements =
+    [
+        "input",
+        "br",
+        "hr",
+        "img",
+        "meta",
+        "link",
+    ];
 
     private readonly string _text;
 
@@ -33,7 +41,13 @@ internal sealed class RazorParser
         var parser = new RazorParser(text);
         var body = parser.ParseMarkup(closingTag: null);
 
-        return new RazorDocument(parser._usings, parser._namespace, body, parser._code.ToString(), parser._unsupported);
+        return new RazorDocument(
+            parser._usings,
+            parser._namespace,
+            body,
+            parser._code.ToString(),
+            parser._unsupported
+        );
     }
 
     private bool AtEnd => _position >= _text.Length;
@@ -170,7 +184,9 @@ internal sealed class RazorParser
             }
 
             var continues =
-                Current == '.' && _position + 1 < _text.Length && (char.IsLetter(_text[_position + 1]) || _text[_position + 1] == '_');
+                Current == '.'
+                && _position + 1 < _text.Length
+                && (char.IsLetter(_text[_position + 1]) || _text[_position + 1] == '_');
 
             if (!continues)
             {
@@ -547,7 +563,9 @@ internal sealed class RazorParser
     {
         var start = _position;
 
-        while (!AtEnd && (char.IsLetterOrDigit(Current) || Current is '-' or '@' or ':' or '_' or '.'))
+        while (
+            !AtEnd && (char.IsLetterOrDigit(Current) || Current is '-' or '@' or ':' or '_' or '.')
+        )
         {
             _position++;
         }
@@ -579,8 +597,7 @@ internal sealed class RazorParser
         return _text.Substring(position, end - position);
     }
 
-    private bool PeekWord(string word) =>
-        WordAt(_position) == word;
+    private bool PeekWord(string word) => WordAt(_position) == word;
 
     private bool Peek(string value) =>
         string.CompareOrdinal(_text, _position, value, 0, value.Length) == 0;
@@ -643,11 +660,29 @@ internal sealed class RazorParser
     private static bool IsTagStart(char character) => char.IsLetter(character);
 
     private static bool IsKeyword(string word) =>
-        word is "using" or "namespace" or "code" or "if" or "foreach" or "for" or "while" or "switch" or "inherits" or "inject"
-            or "page" or "layout" or "implements" or "attribute" or "typeparam" or "bind" or "rendermode" or "preservewhitespace";
+        word
+            is "using"
+                or "namespace"
+                or "code"
+                or "if"
+                or "foreach"
+                or "for"
+                or "while"
+                or "switch"
+                or "inherits"
+                or "inject"
+                or "page"
+                or "layout"
+                or "implements"
+                or "attribute"
+                or "typeparam"
+                or "bind"
+                or "rendermode"
+                or "preservewhitespace";
 
     /// <summary>The text inside a balanced block, without its outer delimiters.</summary>
-    private static string Unwrap(string block) => block.Length >= 2 ? block.Substring(1, block.Length - 2) : "";
+    private static string Unwrap(string block) =>
+        block.Length >= 2 ? block.Substring(1, block.Length - 2) : "";
 
     private static bool HasContent(List<RazorSegment> segments)
     {

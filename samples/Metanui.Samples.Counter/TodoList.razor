@@ -1,0 +1,46 @@
+@namespace Metanui.Samples.Counter
+@* A to-do list: add items, check them off, and show only the open ones. *@
+@{
+    var remaining = Reactivity.Computed(() => _items.Value.Count(item => !item.Done.Value));
+    var visible = Reactivity.Computed<IReadOnlyList<TodoItem>>(
+        () => _onlyOpen.Value ? [.. _items.Value.Where(item => !item.Done.Value)] : _items.Value
+    );
+}
+<Card Title="Todos">
+    <input class="draft" @bind="_draft.Value" @bind:event="oninput" />
+    <button class="add" @onclick="Add" disabled="@(_draft.Value.Length == 0)">Add</button>
+    <p class="summary">@remaining.Value of @_items.Value.Count left</p>
+
+    <ul>
+        @foreach (var item in visible.Value.KeyedBy(item => item.Id))
+        {
+            <li class="@(item.Done.Value ? "done" : "open")" data-id="@item.Id">
+                <input type="checkbox" checked="@item.Done.Value" @onclick="() => item.Done.Value = !item.Done.Value" />
+                <span>@item.Text</span>
+            </li>
+        }
+    </ul>
+
+    <button class="filter" @onclick="ToggleFilter">@(_onlyOpen.Value ? "Show all" : "Only open")</button>
+</Card>
+
+@code {
+    private readonly Signal<string> _draft = Reactivity.Signal("");
+
+    private readonly Signal<IReadOnlyList<TodoItem>> _items = Reactivity.Signal<IReadOnlyList<TodoItem>>([]);
+
+    private readonly Signal<bool> _onlyOpen = Reactivity.Signal(false);
+
+    private int _nextId = 1;
+
+    private void Add()
+    {
+        var item = new TodoItem(_nextId, _draft.Peek());
+
+        _nextId++;
+        _items.Update(list => [.. list, item]);
+        _draft.Value = "";
+    }
+
+    private void ToggleFilter() => _onlyOpen.Value = !_onlyOpen.Peek();
+}

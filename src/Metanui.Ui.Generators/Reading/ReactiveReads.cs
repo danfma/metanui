@@ -24,8 +24,14 @@ internal static class ReactiveReads
         ExpressionSyntax expression,
         CancellationToken cancellation
     ) =>
-        model.GetOperation(expression, cancellation) is { } operation
+        model.GetOperation(WithoutParentheses(expression), cancellation) is { } operation
         && ReadsReactiveValue(operation);
+
+    /// <summary>C# has no operation for a parenthesized expression: <c>GetOperation</c> answers for its content.</summary>
+    private static ExpressionSyntax WithoutParentheses(ExpressionSyntax expression) =>
+        expression is ParenthesizedExpressionSyntax parenthesized
+            ? WithoutParentheses(parenthesized.Expression)
+            : expression;
 
     private static bool ReadsReactiveValue(IOperation operation) =>
         operation is not IAnonymousFunctionOperation

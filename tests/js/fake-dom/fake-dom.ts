@@ -14,6 +14,9 @@ export type FakeNode = {
   checked: boolean;
   disabled: boolean;
   textContent: string;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  getAttribute(name: string): string | null;
   insertBefore(node: FakeNode, child: FakeNode | null): FakeNode;
   appendChild(node: FakeNode): FakeNode;
   removeChild(node: FakeNode): FakeNode;
@@ -35,6 +38,7 @@ const COMMENT = "#comment";
 export function createFakeNode(nodeName: string, data = ""): FakeNode {
   const childNodes: FakeNode[] = [];
   const listeners = new Map<string, Listener[]>();
+  const attributes = new Map<string, string>();
 
   const detach = (node: FakeNode) => {
     node.parentNode?.removeChild(node);
@@ -105,6 +109,18 @@ export function createFakeNode(nodeName: string, data = ""): FakeNode {
       child.parentNode = null;
 
       return child;
+    },
+
+    setAttribute(name: string, value: string): void {
+      attributes.set(name, String(value));
+    },
+
+    removeAttribute(name: string): void {
+      attributes.delete(name);
+    },
+
+    getAttribute(name: string): string | null {
+      return attributes.get(name) ?? null;
     },
 
     addEventListener(type: string, listener: Listener): void {

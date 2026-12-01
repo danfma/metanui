@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Spike: the base the Razor editor sees for a Metanui component written in .razor. Design time only: a
+       real build compiles .razor files through Metanui's generator with base Component<T>, so nothing here
+       runs or is transpiled (no Metano). -->
+  <PropertyGroup>
+    <RootNamespace>Metanui.Ui.Razor</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

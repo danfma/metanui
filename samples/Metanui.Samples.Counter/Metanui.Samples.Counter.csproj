@@ -24,6 +24,8 @@
     <ProjectReference Include="../../src/Metanui.Reactive/Metanui.Reactive.csproj" />
     <ProjectReference Include="../../src/Metanui.Ui/Metanui.Ui.csproj" />
     <ProjectReference Include="../../src/Metanui.Ui.Web/Metanui.Ui.Web.csproj" />
+    <!-- The Razor editor's base for .razor components (design time only). -->
+    <ProjectReference Include="../../src/Metanui.Ui.Razor/Metanui.Ui.Razor.csproj" />
     <!-- The render generator and its analyzer: compile-time only, never referenced at run time. -->
     <ProjectReference
       Include="../../src/Metanui.Ui.Generators/Metanui.Ui.Generators.csproj"

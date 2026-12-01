@@ -138,6 +138,7 @@ internal sealed partial class RenderReader(
                 call.Expression.ToString(),
                 ReadExpression(call.ArgumentList.Arguments[0].Expression)
             ),
+            _ when IsDynamicElementCall(call) => new BoundCallNode(call.ToString()),
             _ => new VerbatimNode(call.ToString() + ";"),
         };
     }
@@ -207,12 +208,63 @@ internal sealed partial class RenderReader(
             return null;
         }
 
+        if (IsContent(property, argument.Expression, out var children))
+        {
+            return new ComponentArgument(
+                property.Name,
+                property.IsProp,
+                new RenderExpression("", false),
+                children
+            );
+        }
+
         return new ComponentArgument(
             property.Name,
             property.IsProp,
             ReadExpression(argument.Expression)
         );
     }
+
+    /// <summary>
+    /// <c>content: () =&gt; { ... }</c>: the children of a called component, read as a render body (so a
+    /// text shortcut or a component call inside them is rewritten).
+    /// </summary>
+    private bool IsContent(
+        ComponentProperty property,
+        ExpressionSyntax value,
+        out IReadOnlyList<RenderNode> children
+    )
+    {
+        children = [];
+
+        if (
+            property.Name != "Content"
+            || value
+                is not ParenthesizedLambdaExpressionSyntax
+                {
+                    ParameterList.Parameters.Count: 0
+                } lambda
+        )
+        {
+            return false;
+        }
+
+        children = lambda.Body switch
+        {
+            BlockSyntax block => ReadStatements(block.Statements),
+            ExpressionSyntax expression => [ReadExpressionStatement(expression)],
+            _ => [],
+        };
+
+        return true;
+    }
+
+    /// <summary>A call on a builder-lambda parameter (<c>box.SetAttribute(...)</c>) that reads reactive state.</summary>
+    private bool IsDynamicElementCall(InvocationExpressionSyntax call) =>
+        call.Expression is MemberAccessExpressionSyntax { Expression: var receiver }
+        && RootIdentifier(receiver) is { } root
+        && _elements.Contains(root)
+        && ReactiveReads.Any(model, call, cancellation);
 
     private RenderNode ReadForEach(ForEachStatementSyntax loop)
     {

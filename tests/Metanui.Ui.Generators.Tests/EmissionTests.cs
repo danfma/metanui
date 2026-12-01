@@ -144,6 +144,27 @@ public sealed class EmissionTests
     }
 
     [Test]
+    public async Task AParenthesizedReadIsDynamic()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            public sealed partial class Wrapped : Component<Wrapped>
+            {
+                private readonly Signal<int> _count = Reactivity.Signal(0);
+
+                [Ignore]
+                protected override void Render() => Box(box => box.Text = (_count.Value > 0 ? "on" : "off"));
+            }
+            """
+        );
+
+        await AssertCompilesAndEmits(
+            run,
+            $"{View}.Bind(() => box.Text = (_count.Value > 0 ? \"on\" : \"off\"));"
+        );
+    }
+
+    [Test]
     public async Task AStaticIfStaysAnIf()
     {
         var run = GeneratorHarness.Run(

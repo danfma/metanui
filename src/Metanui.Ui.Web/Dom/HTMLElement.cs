@@ -15,6 +15,12 @@ public interface HTMLElement : Node
     /// <summary>The element's <c>class</c> attribute.</summary>
     string ClassName { get; set; }
 
+    /// <summary>Sets the attribute <paramref name="name" /> to <paramref name="value" />.</summary>
+    void SetAttribute(string name, string value);
+
+    /// <summary>Removes the attribute <paramref name="name" />, if present.</summary>
+    void RemoveAttribute(string name);
+
     /// <summary>Registers <paramref name="listener" /> for the events of <paramref name="type" />.</summary>
     void AddEventListener(string type, Action listener);
 }
