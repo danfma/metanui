@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Editor probe: Razor components over Metanui signals. Microsoft.AspNetCore.App is here for the editor's
+       Blazor view only; a Metanui build would drop Razor's generator and read the .razor files itself. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="../../../samples/Metanui.Samples.Counter/Metanui.Samples.Counter.csproj" />
+    <ProjectReference Include="../../../src/Metanui.Reactive/Metanui.Reactive.csproj" />
   </ItemGroup>
 </Project>

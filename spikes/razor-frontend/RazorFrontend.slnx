@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="EditorView/EditorView.csproj" />
+  <Project Path="../../src/Metanui.Reactive/Metanui.Reactive.csproj" />
+</Solution>
