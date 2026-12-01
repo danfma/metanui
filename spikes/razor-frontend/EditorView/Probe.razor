@@ -1,0 +1,14 @@
+@using Metanui.Reactive
+<section>
+    @foreach (var entry in Entries.Value)
+    {
+        <Badge Text="@($"#{entry}")" Count="Counter" />
+    }
+    <Bogus Text="x" />
+</section>
+
+@code {
+    private Signal<IReadOnlyList<int>> Entries { get; } = Reactivity.Signal<IReadOnlyList<int>>([]);
+
+    private Signal<int> Counter { get; } = Reactivity.Signal(0);
+}

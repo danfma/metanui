@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../samples/Metanui.Samples.Counter/Metanui.Samples.Counter.csproj" />
+  </ItemGroup>
+</Project>

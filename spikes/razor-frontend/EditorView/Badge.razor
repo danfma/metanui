@@ -1,0 +1,8 @@
+@using Metanui.Reactive
+<span class="badge">@Text</span>
+
+@code {
+    [Microsoft.AspNetCore.Components.Parameter] public string Text { get; set; } = "";
+
+    [Microsoft.AspNetCore.Components.Parameter] public Signal<int>? Count { get; set; }
+}
