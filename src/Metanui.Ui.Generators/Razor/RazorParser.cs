@@ -216,6 +216,10 @@ internal sealed class RazorParser
                 SkipWhitespace();
                 _code.Append(Unwrap(ReadBalanced('{', '}'))).Append('\n');
                 return null;
+            case "inherits":
+                // The design-time base for the editor (RazorComponent<T>); the build sets Component<T>.
+                ReadLine();
+                return null;
             case "if":
                 return ParseIf();
             case "foreach":

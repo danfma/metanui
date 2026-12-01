@@ -7,6 +7,9 @@
     <MetanoClean>true</MetanoClean>
     <!-- Keeps the generated Build partials under obj/ for reading. -->
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- BL0005 (Blazor: set a parameter only inside its component) fires in the IDE, where a .razor component
+         looks like a Blazor one; a Metanui component sets its props in the Create lambda by design. -->
+    <NoWarn>$(NoWarn);BL0005</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <!-- For the Razor editor only: it shows a .razor file as a Blazor component. The build drops Blazor's
@@ -28,9 +31,20 @@
       ReferenceOutputAssembly="false"
     />
   </ItemGroup>
-  <Target Name="DropBlazorGenerator" BeforeTargets="CoreCompile">
+  <!--
+    Razor files: in the IDE (Rider, Visual Studio), Blazor's generator owns the classes and Metanui's emits only
+    their design-time base. Everywhere else (command line, Metano's workspace), Blazor's generator is dropped and
+    Metanui's compiles the .razor files; the marker tells it so, per invocation.
+  -->
+  <Target
+    Name="MetanuiRazorBuild"
+    BeforeTargets="CoreCompile"
+    Condition="'$(BuildingByReSharper)' != 'true' and '$(BuildingInsideVisualStudio)' != 'true'"
+  >
+    <WriteLinesToFile File="$(IntermediateOutputPath)metanui.razor-build" Lines="build" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Analyzer Remove="@(Analyzer)" Condition="$([System.String]::Copy('%(Filename)').Contains('Razor'))" />
+      <AdditionalFiles Include="$(IntermediateOutputPath)metanui.razor-build" />
     </ItemGroup>
   </Target>
 </Project>

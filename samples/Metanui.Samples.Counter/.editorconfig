@@ -1,0 +1,4 @@
+[*.{cs,razor}]
+# A Metanui component sets its props in the Create lambda; in the IDE a .razor component looks like a Blazor
+# one, whose analyzer forbids that (BL0005).
+dotnet_diagnostic.BL0005.severity = none

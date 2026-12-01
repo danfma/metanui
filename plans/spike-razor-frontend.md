@@ -36,6 +36,21 @@ Status: In progress
   (main: 77,903 / 20,499). .NET 247, Bun 222.
 - Bug found and fixed: pass 2 must replace the pass-1 class tree, or the `@code` members are duplicated and
   bind to nothing (KeyedBy was then copied as written).
-- **Open: the IDE runs both generators.** With Blazor's generator active (as in a design-time compilation),
-  Blazor's `Counter : ComponentBase` and ours `Counter : Component<Counter>` collide (CS0263, CS0102, CS0111).
-  The build is clean only because it drops Blazor's generator. To check in Rider, then design a fix.
+- **The IDE runs both generators** (confirmed in Rider): Blazor's `Counter : ComponentBase` and ours collided
+  (duplicate `@code` members, ambiguous references, and `Counter.Create` unresolved in `CounterApp.cs`).
+  Fix, verified in Rider (0 errors in both `.razor` files and `CounterApp.cs`):
+  - each `.razor` declares `@inherits Metanui.Ui.Razor.RazorComponent<T>`;
+  - in the IDE, Blazor's generator owns the class, and ours emits only `RazorComponent<T>`: a
+    `Component<T>` that also satisfies Razor (`IComponent`, `BuildRenderTree`), so C# around the component
+    sees `Create`;
+  - in a real build (command line and Metano's workspace), a target drops Blazor's generator and adds a
+    marker to `AdditionalFiles`; with the marker, our generator emits the whole component with base
+    `Component<T>`.
+  - The mode is decided per invocation. Detecting it with `DesignTimeBuild` through the generated
+    `.editorconfig` failed: Rider's design-time build rewrites that shared file, and Metano's
+    `MSBuildWorkspace` is itself a design-time build.
+  - The IDE condition is `BuildingByReSharper` (Rider) or `BuildingInsideVisualStudio` (VS). VS Code was
+    not checked.
+  - Blazor's analyzer BL0005 (a parameter set outside its component) fires in the IDE; it is silenced in the
+    sample's `.editorconfig`. Rider also reports `AddCounter` as unused (an `@onclick` on a plain element is
+    not linked to the method).
