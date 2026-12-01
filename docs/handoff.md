@@ -1,5 +1,7 @@
 # Handoff — Metanui
 
+**Archived as an evaluation, 2026-12-01.** Metanui was a proving ground for Metano and is not continued; the reasons and results are in the [README](../README.md). The rest of this file is the state at that point, kept for whoever resumes it.
+
 ## Status (2026-11-27): reactive core and DSL v1 delivered on `main`, Metano 4.1.0
 
 The reactive core (`src/Metanui.Reactive`) is complete: signals, lazy computeds, split effects, ownership and cleanup, error boundaries, the flush loop and its scheduler port. The same C# scenarios (`src/Metanui.Reactive.Scenarios`) pass on .NET (TUnit) and on the TypeScript that Metano generates (`bun test`). DSL v1 is delivered on `main` (option H, `docs/design/0002-dsl-binding.md`; plan, phase summaries, final recap and deployment plan in `plans/dsl-v1.md`): a keyed `Map` and `Signal<T>.Update` in the core, the platform-neutral UI layer, the web adapter and a counter sample, all reviewed. The js-framework-benchmark against the DSL is not started.
