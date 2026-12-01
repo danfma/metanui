@@ -23,3 +23,4 @@ MUI0015 | Metanui.Render | Error | GeneratorDiagnostics
 MUI0017 | Metanui.Render | Error | GeneratorDiagnostics
 MUI0018 | Metanui.Render | Error | GeneratorDiagnostics
 MUI0019 | Metanui.Render | Error | GeneratorDiagnostics
+MUI0101 | Metanui.Razor | Error | RazorComponentGenerator

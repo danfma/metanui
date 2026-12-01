@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
   <!-- The counter sample: Counter and CounterList, written as Render (compiled into Build by the
        render generator) and rendered by samples/counter-web. -->
   <PropertyGroup>
@@ -8,6 +8,11 @@
     <!-- Keeps the generated Build partials under obj/ for reading. -->
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- For the Razor editor only: it shows a .razor file as a Blazor component. The build drops Blazor's
+         generator (DropBlazorGenerator), and Metanui's generator reads the .razor files instead. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Metano" />
     <PackageReference Include="Metano.Build.TypeScript" />
@@ -23,4 +28,9 @@
       ReferenceOutputAssembly="false"
     />
   </ItemGroup>
+  <Target Name="DropBlazorGenerator" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="$([System.String]::Copy('%(Filename)').Contains('Razor'))" />
+    </ItemGroup>
+  </Target>
 </Project>

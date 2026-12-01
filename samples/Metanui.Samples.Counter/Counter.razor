@@ -1,0 +1,25 @@
+@using Metanui.Reactive
+@using Metanui.Ui
+@namespace Metanui.Samples.Counter
+@* One counter: a label, its own count, and a remove button when the parent handles it. *@
+@{
+    var count = Reactivity.Signal(0);
+    // Metano #849: `OnRemove is { } onRemove` on a delegate reports MS0045.
+    var onRemove = OnRemove;
+}
+<div class="counter">
+    <span>@Label.Value: @count.Value</span>
+    <button @onclick="() => count.Update(c => c - 1)">-1</button>
+    <button @onclick="() => count.Update(c => c + 1)">+1</button>
+    @if (onRemove is not null)
+    {
+        <button @onclick="onRemove">remove</button>
+    }
+</div>
+
+@code {
+    [Parameter] public Prop<string> Label { get; set; } = "";
+
+    /// <summary>Read once when the counter is built: without it, the counter has no remove button.</summary>
+    [Parameter] public Action? OnRemove { get; set; }
+}

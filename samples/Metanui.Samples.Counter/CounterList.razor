@@ -1,0 +1,42 @@
+@using Metanui.Reactive
+@using Metanui.Ui
+@namespace Metanui.Samples.Counter
+@* Adds counters on demand; each one keeps its state while others come and go. *@
+<section class="counter-list">
+    <h2>Counters</h2>
+    <p>In list: @_entries.Value.Count</p>
+    <button @onclick="AddCounter">Add counter</button>
+
+    @if (_entries.Value.Count == 0)
+    {
+        <span>No counters yet</span>
+    }
+    else
+    {
+        <span>Counters keep their own state</span>
+    }
+
+    @foreach (var entry in _entries.Value.KeyedBy(entry => entry.Id))
+    {
+        <Counter Label="@($"#{entry.Id}")" OnRemove="() => RemoveCounter(entry.Id)" />
+    }
+</section>
+
+@code {
+    private readonly Signal<IReadOnlyList<CounterEntry>> _entries =
+        Reactivity.Signal<IReadOnlyList<CounterEntry>>([]);
+
+    private int _nextId = 1;
+
+    // Metano #782: local functions are not transpiled, so these are private methods.
+    private void AddCounter()
+    {
+        var entry = new CounterEntry(_nextId);
+
+        _nextId++;
+        _entries.Update(list => [.. list, entry]);
+    }
+
+    private void RemoveCounter(int id) =>
+        _entries.Update(list => [.. list.Where(entry => entry.Id != id)]);
+}

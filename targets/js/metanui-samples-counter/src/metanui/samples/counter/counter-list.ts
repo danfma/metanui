@@ -47,23 +47,31 @@ export class CounterList extends Component<CounterList> {
   }
 
   override build(): void {
-    section((section) => {
-      section.className = "counter-list";
-      h2((__node0) => View.textString("Counters"));
-      p((__node1) => View.textFuncOfString(() => `In list: ${this._entries.value.count}`));
-      button((add) => {
-        add.textContent = "Add counter";
-        onClick(add, this.addCounter.bind(this));
+    section((__e0) => {
+      __e0.className = "counter-list";
+      h2((__e1) => {
+        View.textString("Counters");
+      });
+      p((__e2) => {
+        View.textFuncOfString(() => `In list: ${this._entries.value.count}`);
+      });
+      button((__e3) => {
+        onClick(__e3, this.addCounter.bind(this));
+        View.textString("Add counter");
       });
       View.show(() => this._entries.value.count === 0, () => {
-        span((__node2) => View.textString("No counters yet"));
+        span((__e4) => {
+          View.textString("No counters yet");
+        });
       }, () => {
-        span((__node3) => View.textString("Counters keep their own state"));
+        span((__e5) => {
+          View.textString("Counters keep their own state");
+        });
       });
       View.forItemsKeyRender<CounterEntry, number>(() => this._entries.value, (entry: CounterEntry) => entry.id, (entry: CounterEntry) => {
-        Counter.createBuild((__node4: Counter) => {
-          __node4.label = Prop.__implicitFromT(`#${entry.id}`);
-          __node4.onRemove = () => this.removeCounter(entry.id);
+        Counter.createBuild((__node0: Counter) => {
+          __node0.label = Prop.__implicitFromT(`#${entry.id}`);
+          __node0.onRemove = () => this.removeCounter(entry.id);
         });
       });
     });

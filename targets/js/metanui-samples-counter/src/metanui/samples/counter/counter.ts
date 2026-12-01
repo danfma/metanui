@@ -35,22 +35,24 @@ export class Counter extends Component<Counter> {
   override build(): void {
     const count = Reactivity.signal(0);
     const onRemove = this.onRemove;
-    div((row) => {
-      row.className = "counter";
-      span((__node0) => View.textFuncOfString(() => `${this.label.value}: ${count.value}`));
-      button((minus) => {
-        minus.textContent = "-1";
-        onClick(minus, () => count.update((c: number) => (c - 1) | 0));
+    div((__e0) => {
+      __e0.className = "counter";
+      span((__e1) => {
+        View.textFuncOfString(() => `${this.label.value}: ${count.value}`);
       });
-      button((plus) => {
-        plus.textContent = "+1";
-        onClick(plus, () => count.update((c: number) => (c + 1) | 0));
+      button((__e2) => {
+        onClick(__e2, () => count.update((c: number) => (c - 1) | 0));
+        View.textString("-1");
+      });
+      button((__e3) => {
+        onClick(__e3, () => count.update((c: number) => (c + 1) | 0));
+        View.textString("+1");
       });
 
       if (onRemove != null) {
-        button((remove) => {
-          remove.textContent = "remove";
-          onClick(remove, onRemove);
+        button((__e4) => {
+          onClick(__e4, onRemove);
+          View.textString("remove");
         });
       }
     });
