@@ -46,7 +46,6 @@ internal static class RuntimeNames
 
     public const string RenderOnlyException = "global::Metanui.Ui.RenderOnlyException";
 
-    public const string ReactiveSignal = "global::Metanui.Reactive.Signal";
-
-    public const string ReactiveComputed = "global::Metanui.Reactive.Computed";
+    /// <summary>The covariant read interface of <c>Signal</c> and <c>Computed</c>: the reactive form of a modifier.</summary>
+    public const string ReactiveReadable = "global::Metanui.Reactive.IReadable";
 }

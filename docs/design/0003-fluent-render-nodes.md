@@ -10,6 +10,7 @@ Decisions taken on the open questions (2026-11-30):
 - **Attributes are declared with `[HtmlAttribute]`.** `.Attr` and `.Data` cover any other name; the DOM catalog stays an alternative for later.
 - **Boolean attributes:** `true` adds the attribute (empty value), `false` removes it.
 - **Styles:** only the open `.Style(name, value)`. Typed style modifiers are out of scope.
+- **Reactive values** reach a modifier through `IReadable<out T>` (2026-12-01), a covariant read interface in `Metanui.Reactive` that `Signal<T>` and `Computed<T>` implement: a `Signal<string>` fits a `string?` modifier with no nullability warning, and one overload replaces two. Cost: one interface descriptor in the bundle (+186 B minified, +12 B gzip on the sample); reads stay direct property accesses.
 - **Events** keep the signature their extension declares. **A platform-neutral attribute declaration** waits for the Avalonia adapter.
 
 ## Summary
@@ -79,13 +80,12 @@ A node factory takes no argument: `Section()`. A modifier returns the node, so m
 
 ### Modifiers and their value forms
 
-Every modifier that sets a value has four overloads, all generated:
+Every modifier that sets a value has three overloads, all generated:
 
 | Argument | Example | Emitted in `Build` |
 |---|---|---|
 | a value, `T` | `.ClassName("row")`, `.TextContent($"{n.Value}")` | The usual rule (0002): a write when it reads no reactive state, a `View.Bind` when it reads `.Value` outside a lambda. |
-| `Signal<T>` | `.TextContent(name)` | `View.Bind(() => el.TextContent = name.Value)` |
-| `Computed<T>` | `.Hidden(isEmpty)` | `View.Bind(() => el.Hidden = isEmpty.Value)` |
+| `IReadable<T>` (a `Signal<T>` or a `Computed<T>`) | `.TextContent(name)`, `.Hidden(isEmpty)` | `View.Bind(() => el.TextContent = name.Value)` |
 | `Func<T>` | `.TextContent(() => Format(n.Value))` | `View.Bind(() => el.TextContent = Format(n.Value))`: an expression-bodied lambda is inlined, and any other reader is called. |
 
 A `Signal`/`Computed` or reader argument that is not a plain name (a call, a conditional, a block lambda) is evaluated once, before the binding, as C# evaluates an argument: `.ClassName(_on.Value ? _a : _b)` picks its cell once. To choose a cell reactively, pass a reader: `.ClassName(() => (_on.Value ? _a : _b).Value)`. A plain value with no reactive read is written once, and `null` picks the plain-value form.
@@ -122,7 +122,7 @@ Every emitted member carries `[global::Metano.Annotations.Ignore]`; the factorie
 
 1. **Node factories.** For each public static `void F(Action<TElement>)` on the class, it emits `public static TElementNode F()` in a generated `partial` part of the same class. The factory throws `RenderOnlyException`.
 2. **Node interfaces.** For each element type, it emits `public interface TElementNode : IDisposable`. Interfaces are flat: no inheritance between nodes, and every method returns the node's own type, so chains keep the concrete element (`Button()` stays a button node). Each interface contains:
-   - **Property modifiers:** one per settable property of the element type and its base interfaces, in the four forms above.
+   - **Property modifiers:** one per settable property of the element type and its base interfaces, in the three forms above.
    - **Attribute modifiers:** see below.
    - **Style modifiers:** see below.
    - **Event modifiers:** one per public `void` extension method in the factory class's namespace whose first parameter accepts the element (`HtmlEvents.OnClick(this HTMLElement, Action)`), minus that first parameter.
@@ -142,12 +142,12 @@ Today modifiers exist only for properties the hand-written `[External]` DOM inte
   [HtmlAttribute("href", On = typeof(HTMLAnchorElement))]
   public static partial class Html { ... }
   ```
-  - Each declaration produces a modifier in the four forms on every node it applies to: all nodes, or only those listed in `On`.
+  - Each declaration produces a modifier in the three forms on every node it applies to: all nodes, or only those listed in `On`.
   - The modifier is named after the attribute in PascalCase, unless `Name` sets it (`AriaLabel`).
   - The value type is `string` unless declared otherwise.
   - The render generator rewrites the modifier to `el.SetAttribute("aria-label", value)`, bound when dynamic.
-- **Open attributes:** `.Attr("data-id", value)` and `.Data("id", value)`, in the same four forms, for names that have no typed modifier.
-- **Styles:** `.Style("color", value)` in the four forms, rewritten to `el.Style.SetProperty(name, value)`. Typed style modifiers (`.Color(...)`) are an open question; see below.
+- **Open attributes:** `.Attr("data-id", value)` and `.Data("id", value)`, in the same three forms, for names that have no typed modifier.
+- **Styles:** `.Style("color", value)` in the three forms, rewritten to `el.Style.SetProperty(name, value)`. Typed style modifiers (`.Color(...)`) are an open question; see below.
 - **Runtime prerequisites:** `HTMLElement` gains `SetAttribute`, `RemoveAttribute` and `Style` (with `SetProperty`) in the hand-written `[External]` interfaces, which are emitted as plain DOM calls. A `null` value for an attribute modifier removes the attribute.
 - **Alternative to weigh in the plan:** generate the `[External]` DOM interfaces themselves from a catalog (an `AdditionalFiles` JSON listing elements, properties and attributes, possibly derived from the TypeScript DOM lib). That gives broader coverage in one step, at the cost of a catalog to maintain. The `[HtmlAttribute]` route is enough for the first phases.
 
@@ -180,7 +180,7 @@ Today modifiers exist only for properties the hand-written `[External]` DOM inte
 
 - **Run time and bundle:** none. Node factories, node interfaces and their overloads are `[Ignore]`, so Metano never emits them, and the rewritten `Build` is the builder form already on `main`. The spike measured a byte-identical bundle.
 - **Compile time:** one more generator in the platform assembly, run once per change of the factory class or the element interfaces.
-- **Overloads:** four per property, attribute and style modifier. They exist only for the C# compiler, so there is no Metano overload dispatcher (#852) and no TS cost. A `Prop<T>`-based single overload, with an implicit conversion from `Signal<T>`, is **not** needed; it would only matter for fluent modifiers that run at run time, which this design does not have.
+- **Overloads:** three per property, attribute and style modifier. They exist only for the C# compiler, so there is no Metano overload dispatcher (#852) and no TS cost. A `Prop<T>`-based single overload, with an implicit conversion from `Signal<T>`, is **not** needed; it would only matter for fluent modifiers that run at run time, which this design does not have.
 - **Two ways to write an element** (fluent and builder lambda): the docs present fluent as the primary form and the lambda as the escape hatch. The equivalence test keeps both emitting the same `Build`.
 
 ## Suggested phases

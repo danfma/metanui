@@ -20,15 +20,20 @@ internal static class MetanuiSymbols
         && SelfType(type) is { } self
         && SymbolEqualityComparer.Default.Equals(self, type);
 
-    /// <summary>A <c>Signal&lt;T&gt;</c>, <c>Computed&lt;T&gt;</c> or <c>Prop&lt;T&gt;</c>: its <c>Value</c> is a reactive read.</summary>
+    /// <summary>
+    /// A <c>Signal&lt;T&gt;</c>, <c>Computed&lt;T&gt;</c>, <c>IReadable&lt;T&gt;</c> or <c>Prop&lt;T&gt;</c>: its
+    /// <c>Value</c> is a reactive read.
+    /// </summary>
     public static bool IsReactiveCell(INamedTypeSymbol type) =>
         type.OriginalDefinition is { Arity: 1 } definition
-        && (
-            (
-                definition.Name is "Signal" or "Computed"
-                && IsIn(definition, RuntimeNames.ReactiveNamespace)
-            ) || (definition.Name == "Prop" && IsInUi(definition))
-        );
+        && (IsReactiveValue(definition) || IsProp(definition));
+
+    private static bool IsReactiveValue(INamedTypeSymbol definition) =>
+        definition.Name is "Signal" or "Computed" or "IReadable"
+        && IsIn(definition, RuntimeNames.ReactiveNamespace);
+
+    private static bool IsProp(INamedTypeSymbol definition) =>
+        definition.Name == "Prop" && IsInUi(definition);
 
     /// <summary>The <c>T</c> of a <c>Prop&lt;T&gt;</c>, or null.</summary>
     public static ITypeSymbol? PropValueType(ITypeSymbol type) =>

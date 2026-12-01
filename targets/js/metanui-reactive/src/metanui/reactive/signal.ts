@@ -3,6 +3,7 @@ import { InvalidOperationException } from "metano-runtime/system/exceptions/inva
 import { DependencyGraph } from "./graph/dependency-graph.js";
 import { ReactiveFlags } from "./graph/reactive-flags.js";
 import { SignalNode } from "./graph/signal-node.js";
+import { IReadable$runtimeType, type IReadable } from "./i-readable.js";
 import { RootNode } from "./ownership/root-node.js";
 import { Teardown } from "./ownership/teardown.js";
 import { FlushLoop } from "./scheduling/flush-loop.js";
@@ -11,7 +12,7 @@ import type { IEqualityComparer } from "metano-runtime/system/collections";
 
 let Signal$rt: ClassType<Signal<unknown>> | undefined;
 
-export class Signal<T> extends SignalNode {
+export class Signal<T> extends SignalNode implements IReadable<T> {
   private static readonly writeInsideComputationMessage: string = "Writing to a signal inside a computation is not allowed; move the write outside.";
   declare private readonly _comparer: IEqualityComparer<T>;
   declare private _value: T;
@@ -38,7 +39,9 @@ export class Signal<T> extends SignalNode {
       namespace: "Metanui.Reactive",
       ctor: Signal,
       base: () => SignalNode.$runtimeType,
-      interfaces: [],
+      interfaces: [
+        () => IReadable$runtimeType,
+      ],
       typeParameters: ["T"],
       isAbstract: false,
       isValueType: false,

@@ -36,10 +36,11 @@ public sealed class NodeSurfaceTests
 
         await Assert
             .That(code)
-            .Contains("ElementNode Text(global::Metanui.Reactive.Signal<string> value);");
+            .Contains("ElementNode Text(global::Metanui.Reactive.IReadable<string> value);");
+
         await Assert
             .That(code)
-            .Contains("ElementNode Text(global::Metanui.Reactive.Computed<string> value);");
+            .DoesNotContain("ElementNode Text(global::Metanui.Reactive.Signal<string> value);");
         await Assert.That(code).Contains("ElementNode Text(global::System.Func<string> value);");
         await Assert.That(code).Contains("ElementNode Title(string? value);");
     }

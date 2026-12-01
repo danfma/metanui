@@ -107,11 +107,13 @@ emitted as an image); .NET 246; Bun 222; `targets/js` unchanged against `main`. 
 sample, tried and reverted, transpiled to `button((__scope0) => { ...; onClick(__scope0, ...) })`.
 
 ## Phase 2: Attributes and styles
-Status: Not started
+Status: In progress
 
-- [ ] Nullability of the reactive forms: a `Signal<string>` passed to a `string?` modifier warns CS8620
-  (`Signal<T>` is invariant in nullability). Settle it before nullable attributes land: a covariant read
-  interface, or reactive forms over the non-annotated type.
+- [x] Nullability of the reactive forms (maintainer, 2026-12-01: a covariant read interface).
+  `IReadable<out T>` in `Metanui.Reactive` (`Value`, `Peek`), implemented by `Signal<T>` and
+  `Computed<T>`; the surface's reactive form is `IReadable<T>` (three forms per modifier instead of four), so
+  a `Signal<string>` fits a `string?` modifier with no CS8620. Bundle +186 B minified / +12 B gzip (the
+  interface descriptor).
 - [ ] Runtime: `HTMLElement` gains `SetAttribute`, `RemoveAttribute` and `Style` (`CSSStyleDeclaration` with
   `SetProperty`/`RemoveProperty`) in the hand-written `[External]` interfaces. The fake DOM
   (`tests/js/fake-dom`) supports them.

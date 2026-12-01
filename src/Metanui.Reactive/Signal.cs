@@ -3,7 +3,7 @@ namespace Metanui.Reactive;
 /// <summary>
 /// A reactive value cell. Writes are queued and only become visible when the flush commits them.
 /// </summary>
-public sealed class Signal<T> : SignalNode
+public sealed class Signal<T> : SignalNode, IReadable<T>
 {
     private const string WriteInsideComputationMessage =
         "Writing to a signal inside a computation is not allowed; move the write outside.";

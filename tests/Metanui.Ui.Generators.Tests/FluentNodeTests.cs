@@ -211,7 +211,7 @@ public sealed class FluentNodeTests
                     });
                     Box(__scope1 =>
                     {
-                    global::Metanui.Reactive.Computed<string> __value1 = Reactivity.Computed(() => Format(_count.Value));
+                    global::Metanui.Reactive.IReadable<string> __value1 = Reactivity.Computed(() => Format(_count.Value));
                     {{View}}.Bind(() => __scope1.Text = __value1.Value);
                     });
                     """
@@ -251,6 +251,16 @@ public sealed class FluentNodeTests
                     """
                 )
             );
+    }
+
+    [Test]
+    public async Task ASignalOfANonNullableTypeFitsANullableModifier()
+    {
+        // IReadable<out T> is covariant: a Signal<string> is an IReadable<string?>, with no CS8620.
+        var run = GeneratorHarness.Run(State + Component("Box().Title(_name);"));
+
+        await AssertCompiles(run);
+        await Assert.That(run.Code).Contains($"{View}.Bind(() => __scope0.Title = _name.Value);");
     }
 
     [Test]

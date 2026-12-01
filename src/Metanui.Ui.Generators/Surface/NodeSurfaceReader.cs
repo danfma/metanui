@@ -11,8 +11,8 @@ namespace Metanui.Ui.Generators.Surface;
 /// <list type="bullet">
 /// <item>A builder factory is a public static <c>void F(Action&lt;TElement&gt;)</c>.</item>
 /// <item>A node gets one property modifier per public, non-init settable instance property of its
-/// element type and its bases, in four forms: a value, a <c>Signal</c>, a <c>Computed</c>, a
-/// reader.</item>
+/// element type and its bases, in three forms: a value, a reactive value (a signal or a computed,
+/// through the covariant <c>IReadable&lt;T&gt;</c>), a reader.</item>
 /// <item>It gets one event modifier per public, non-generic <c>void</c> extension method declared in
 /// the factory class's namespace whose first parameter accepts the element. That namespace is the
 /// convention: event extensions live next to the factories (<c>HtmlEvents</c> next to
@@ -160,14 +160,12 @@ internal sealed class NodeSurfaceReader
                     );
             });
 
-    /// <summary>A value, a signal, a computed or a reader: what each property modifier accepts; the value first.</summary>
+    /// <summary>
+    /// A value, a reactive value (a signal or a computed, through the covariant <c>IReadable&lt;T&gt;</c>) or a
+    /// reader: what each property modifier accepts; the value first.
+    /// </summary>
     private static IEnumerable<string> ValueForms(string type) =>
-        [
-            type,
-            $"{RuntimeNames.ReactiveSignal}<{type}>",
-            $"{RuntimeNames.ReactiveComputed}<{type}>",
-            $"global::System.Func<{type}>",
-        ];
+        [type, $"{RuntimeNames.ReactiveReadable}<{type}>", $"global::System.Func<{type}>"];
 
     private static IEnumerable<(ModifierShape Shape, string Signature)> EventModifiers(
         ITypeSymbol element,
