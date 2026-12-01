@@ -146,6 +146,14 @@ internal sealed class RazorTranslator(Compilation compilation, List<string> prob
             return;
         }
 
+        // onclick="@Handler": the plain attribute form, which the editor also accepts with a delegate value.
+        if (attribute.Name.StartsWith("on") && SingleExpression(attribute.Segments) is { } handler)
+        {
+            source.Append($"{element}.On{Pascal(attribute.Name.Substring(2))}({handler});\n");
+
+            return;
+        }
+
         if (ElementProperties.TryGetValue(attribute.Name, out var property))
         {
             source.Append($"{element}.{property} = {ValueExpression(attribute.Segments)};\n");

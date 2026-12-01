@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 
 namespace Metanui.Ui.Generators.Razor;
@@ -99,4 +100,17 @@ internal sealed class RazorDocument(
 
     /// <summary>What the subset does not support, to report.</summary>
     public IReadOnlyList<string> Unsupported { get; } = unsupported;
+
+    /// <summary>
+    /// This document with <paramref name="imports" /> added to its usings (from <c>_Imports.razor</c>), minus the
+    /// ASP.NET namespaces, which are there for the editor only.
+    /// </summary>
+    public RazorDocument WithUsings(IReadOnlyList<string> imports) =>
+        new(
+            [.. imports.Concat(Usings).Where(directive => !directive.StartsWith("Microsoft.AspNetCore")).Distinct()],
+            Namespace,
+            Body,
+            Code,
+            Unsupported
+        );
 }

@@ -36,16 +36,6 @@ export class CounterList extends Component<CounterList> {
     });
   }
 
-  private addCounter(): void {
-    const entry = new CounterEntry(this._nextId);
-    this._nextId = (this._nextId + 1) | 0;
-    this._entries.update((list: IReadOnlyList<CounterEntry>) => List.adopt<CounterEntry>([...list, entry], { fixedSize: true }));
-  }
-
-  private removeCounter(id: number): void {
-    this._entries.update((list: IReadOnlyList<CounterEntry>) => List.adopt<CounterEntry>([...linq(list, where((entry: CounterEntry) => entry.id !== id))], { fixedSize: true }));
-  }
-
   override build(): void {
     section((__e0) => {
       __e0.className = "counter-list";
@@ -75,5 +65,15 @@ export class CounterList extends Component<CounterList> {
         });
       });
     });
+  }
+
+  private addCounter(): void {
+    const entry = new CounterEntry(this._nextId);
+    this._nextId = (this._nextId + 1) | 0;
+    this._entries.update((list: IReadOnlyList<CounterEntry>) => List.adopt<CounterEntry>([...list, entry], { fixedSize: true }));
+  }
+
+  private removeCounter(id: number): void {
+    this._entries.update((list: IReadOnlyList<CounterEntry>) => List.adopt<CounterEntry>([...linq(list, where((entry: CounterEntry) => entry.id !== id))], { fixedSize: true }));
   }
 }

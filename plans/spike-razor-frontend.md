@@ -54,3 +54,16 @@ Status: In progress
   - Blazor's analyzer BL0005 (a parameter set outside its component) fires in the IDE; it is silenced in the
     sample's `.editorconfig`. Rider also reports `AddCounter` as unused (an `@onclick` on a plain element is
     not linked to the method).
+- **One shared base, no self-reference.** `_Imports.razor` declares `@inherits Metanui.Ui.Razor.RazorComponent`
+  once, a non-generic design-time base: `IComponent`, `BuildRenderTree`, `Content`; it also hides
+  `ComponentBase`'s lifecycle. At design time the generator also emits, per component, a partial with the typed
+  `Create` overloads, so C# around a `.razor` component type-checks. `_Imports.razor` usings apply to every
+  component; `Microsoft.AspNetCore.*` usings are dropped from the generated code.
+- **Events need no new syntax.** `@onclick="Handler"` is Blazor's typed event attribute once
+  `@using Microsoft.AspNetCore.Components.Web` is imported. Without that using, Razor drops the attribute,
+  which is why Rider saw `AddCounter` as unused. With it, the editor completes event names, checks the handler
+  type and links the method. `onclick="@Handler"` (a plain attribute with a delegate value) also works, and the
+  generator accepts both. A custom form such as `on:click="@Handler"` compiles in the editor as a plain
+  attribute, but gets no event completion or handler typing.
+- Rider (via its MCP lint): 0 errors and 0 warnings on `Counter.razor`, `CounterList.razor`, `_Imports.razor`
+  and `CounterApp.cs`, only allocation hints. Build clean; smoke 5/5; .NET 247, Bun 222.
