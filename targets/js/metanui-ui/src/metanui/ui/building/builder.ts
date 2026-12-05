@@ -14,7 +14,7 @@ export class Builder {
     return Builder._current.require();
   }
 
-  static create<TNode>(node: TNode, build: (obj: TNode) => void): void {
+  static create<TNode extends {}>(node: TNode, build: (obj: TNode) => void): void {
     const target = Builder.target;
     Builder.runIn(Scope.building(target.port, node, null, null), build, node);
     target.insert(node);

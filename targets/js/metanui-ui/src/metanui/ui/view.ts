@@ -74,16 +74,16 @@ export class View {
     throw new Error("No matching overload for text");
   }
 
-  static forItemsKeyRender<T, TKey>(items: () => IReadOnlyList<T>, key: (arg: T) => TKey, render: (obj: T) => void): void {
+  static forItemsKeyRender<T, TKey extends {}>(items: () => IReadOnlyList<T>, key: (arg: T) => TKey, render: (obj: T) => void): void {
     ListRegion.start(items, key, render);
   }
 
-  static forItemsRender<T>(items: () => IReadOnlyList<T>, render: (obj: T) => void): void {
+  static forItemsRender<T extends {}>(items: () => IReadOnlyList<T>, render: (obj: T) => void): void {
     ListRegion.start(items, (item: T) => item, render);
   }
 
-  static for<T, TKey>(items: () => IReadOnlyList<T>, key: (arg: T) => TKey, render: (obj: T) => void): void;
-  static for<T>(items: () => IReadOnlyList<T>, render: (obj: T) => void): void;
+  static for<T, TKey extends {}>(items: () => IReadOnlyList<T>, key: (arg: T) => TKey, render: (obj: T) => void): void;
+  static for<T extends {}>(items: () => IReadOnlyList<T>, render: (obj: T) => void): void;
   static for(...args: unknown[]): any {
     if (args.length === 3 && typeof args[0] === "function" && typeof args[1] === "function" && typeof args[2] === "function") {
       View.forItemsKeyRender(args[0] as any, args[1] as any, args[2] as any);

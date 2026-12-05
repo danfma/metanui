@@ -7,7 +7,7 @@
     "dev": "bun run build && bun ./index.html"
   },
   "dependencies": {
-    "metano-runtime": "^4.1.0",
+    "metano-runtime": "^5.0.0",
     "metanui-reactive": "workspace:*",
     "metanui-spike-counter": "workspace:*"
   }

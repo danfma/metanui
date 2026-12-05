@@ -5,7 +5,7 @@ import { ScopeOwner } from "../ownership/scope-owner.js";
 import { Tracking } from "../tracking.js";
 import { ListIdentityComparer } from "./list-identity-comparer.js";
 
-export class KeyedMap<T, TKey, TResult> {
+export class KeyedMap<T, TKey extends {}, TResult> {
   private static readonly noPosition: number = -1;
   declare private readonly _source: () => IReadOnlyList<T>;
   declare private readonly _key: (arg: T) => TKey;
@@ -263,7 +263,7 @@ export class KeyedMap<T, TKey, TResult> {
     return new ListIdentityComparer<TResult>();
   }
 
-  private static keysEqual<TKey>(left: TKey, right: TKey): boolean {
+  private static keysEqual<TKey extends {}>(left: TKey, right: TKey): boolean {
     return defaultEqualityComparerFor().equals(left, right);
   }
 

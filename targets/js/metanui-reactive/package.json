@@ -22,6 +22,6 @@
     }
   },
   "peerDependencies": {
-    "metano-runtime": "^4.1.0"
+    "metano-runtime": "^5.0.0"
   }
 }

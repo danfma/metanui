@@ -26,7 +26,7 @@ export class ListRegion extends Region {
   }
 
   /** @internal */
-  static start<T, TKey>(items: () => IReadOnlyList<T>, key: (arg: T) => TKey, render: (obj: T) => void): void {
+  static start<T, TKey extends {}>(items: () => IReadOnlyList<T>, key: (arg: T) => TKey, render: (obj: T) => void): void {
     const target = Builder.target;
     const anchor = target.port.createAnchor();
     const list = new ListRegion(target.port, target.parent, anchor);

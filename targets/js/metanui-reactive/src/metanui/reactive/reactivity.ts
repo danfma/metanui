@@ -80,18 +80,18 @@ export class Reactivity {
     }
   }
 
-  static mapSourceKeyMap<T, TKey, TResult>(source: () => IReadOnlyList<T>, key: (arg: T) => TKey, map: (arg: T) => TResult): () => IReadOnlyList<TResult> {
+  static mapSourceKeyMap<T, TKey extends {}, TResult>(source: () => IReadOnlyList<T>, key: (arg: T) => TKey, map: (arg: T) => TResult): () => IReadOnlyList<TResult> {
     let $__r: any;
 
     return ($__r = new KeyedMap(source, key, map), $__r.read.bind($__r));
   }
 
-  static mapSourceMap<T, TResult>(source: () => IReadOnlyList<T>, map: (arg: T) => TResult): () => IReadOnlyList<TResult> {
+  static mapSourceMap<T extends {}, TResult>(source: () => IReadOnlyList<T>, map: (arg: T) => TResult): () => IReadOnlyList<TResult> {
     return Reactivity.mapSourceKeyMap<T, T, TResult>(source, (item: T) => item, map);
   }
 
-  static map<T, TKey, TResult>(source: () => IReadOnlyList<T>, key: (arg: T) => TKey, map: (arg: T) => TResult): () => IReadOnlyList<TResult>;
-  static map<T, TResult>(source: () => IReadOnlyList<T>, map: (arg: T) => TResult): () => IReadOnlyList<TResult>;
+  static map<T, TKey extends {}, TResult>(source: () => IReadOnlyList<T>, key: (arg: T) => TKey, map: (arg: T) => TResult): () => IReadOnlyList<TResult>;
+  static map<T extends {}, TResult>(source: () => IReadOnlyList<T>, map: (arg: T) => TResult): () => IReadOnlyList<TResult>;
   static map(...args: unknown[]): any {
     if (args.length === 3 && typeof args[0] === "function" && typeof args[1] === "function" && typeof args[2] === "function") {
       return Reactivity.mapSourceKeyMap(args[0] as any, args[1] as any, args[2] as any);
