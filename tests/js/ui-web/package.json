@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "metano-runtime": "^5.0.0",
+    "metano-runtime": "^5.1.1",
     "metanui-fake-dom": "workspace:*",
     "metanui-reactive": "workspace:*",
     "metanui-reactive-scenarios": "workspace:*",

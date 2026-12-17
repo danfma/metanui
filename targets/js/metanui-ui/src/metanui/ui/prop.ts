@@ -1,4 +1,4 @@
-import { HashCode, defaultEquals, type ClassType } from "metano-runtime";
+import { HashCode, defaultEquals, type ClassType, type RuntimeType } from "metano-runtime";
 
 let Prop$rt: ClassType<Prop<unknown>> | undefined;
 
@@ -22,8 +22,8 @@ export class Prop<T> {
       typeParameters: ["T"],
       isAbstract: false,
       isValueType: true,
-      default: () => Prop.$default(),
-      create: () => Prop.$default(),
+      default: (typeArguments) => Prop.$default(typeArguments as readonly [RuntimeType<unknown>] | undefined),
+      create: (typeArguments) => Prop.$default(typeArguments as readonly [RuntimeType<unknown>] | undefined),
       test: (v: unknown): v is Prop<unknown> => v instanceof Prop,
     });
   }
@@ -53,7 +53,7 @@ export class Prop<T> {
     return hc.toHashCode();
   }
 
-  static $default<T>(): Prop<T> {
-    return Object.assign(Object.create(Prop.prototype), { _value: null, _read: null });
+  static $default<T>($typeArgs?: readonly [RuntimeType<T>]): Prop<T> {
+    return Object.assign(Object.create(Prop.prototype), { _value: ($typeArgs?.[0]?.default?.() ?? null), _read: null });
   }
 }
