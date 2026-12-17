@@ -1,0 +1,20 @@
+{
+  "name": "metanui-builders-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build ./main.ts --target=browser --conditions=bun --outdir=dist",
+    "dev": "bun run build && bun ./index.html"
+  },
+  "dependencies": {
+    "metanui-spike-builders": "workspace:*"
+  },
+  "devDependencies": {
+    "metano-runtime": "^5.1.1",
+    "metanui-fake-dom": "workspace:*",
+    "metanui-reactive": "workspace:*",
+    "metanui-samples-counter": "workspace:*",
+    "metanui-ui": "workspace:*",
+    "metanui-ui-web": "workspace:*"
+  }
+}

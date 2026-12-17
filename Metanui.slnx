@@ -11,6 +11,7 @@
     <Project Path="samples/Metanui.Samples.Counter/Metanui.Samples.Counter.csproj" />
   </Folder>
   <Folder Name="/spikes/">
+    <Project Path="spikes/Metanui.Spike.Builders/Metanui.Spike.Builders.csproj" />
     <Project Path="spikes/Metanui.Spike.Counter/Metanui.Spike.Counter.csproj" />
   </Folder>
   <Folder Name="/tests/">

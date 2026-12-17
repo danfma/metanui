@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Throwaway spike validating MewUI/Flutter-style widget builders with HTML escape hatches. -->
+  <PropertyGroup>
+    <RootNamespace>Metanui.Spike.Builders</RootNamespace>
+    <MetanoOutputDir>../../targets/js/metanui-spike-builders/src</MetanoOutputDir>
+    <MetanoClean>true</MetanoClean>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Metano" />
+    <PackageReference Include="Metano.Build.TypeScript" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Metanui.Reactive/Metanui.Reactive.csproj" />
+  </ItemGroup>
+</Project>
