@@ -43,3 +43,33 @@ test("textContent of a text node replaces its data", () => {
   expect(text.data).toBe("b");
   expect(text.childNodes).toHaveLength(0);
 });
+
+test("style tracks properties and removes empty or null writes", () => {
+  const element = document.createElement("div");
+
+  element.style.setProperty("display", "flex");
+  element.style.setProperty("gap", "8px");
+
+  expect(element.style.getPropertyValue("display")).toBe("flex");
+  expect(element.style.getPropertyValue("gap")).toBe("8px");
+
+  element.style.setProperty("gap", null);
+
+  expect(element.style.getPropertyValue("gap")).toBe("");
+  expect(element.style.removeProperty("display")).toBe("flex");
+  expect(element.style.getPropertyValue("display")).toBe("");
+});
+
+test("attributes can be set, read, and removed", () => {
+  const element = document.createElement("div");
+
+  expect(element.getAttribute("data-id")).toBeNull();
+
+  element.setAttribute("data-id", "42");
+
+  expect(element.getAttribute("data-id")).toBe("42");
+
+  element.removeAttribute("data-id");
+
+  expect(element.getAttribute("data-id")).toBeNull();
+});

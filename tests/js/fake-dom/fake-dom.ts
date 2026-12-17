@@ -4,19 +4,33 @@
 
 type Listener = () => void;
 
+export type FakeStyle = {
+  setProperty(name: string, value: string | null): void;
+  removeProperty(name: string): string;
+  getPropertyValue(name: string): string;
+};
+
 export type FakeNode = {
   readonly nodeName: string;
   readonly childNodes: FakeNode[];
   parentNode: FakeNode | null;
   data: string;
   className: string;
+  type: string;
+  placeholder: string;
   value: string;
   checked: boolean;
   disabled: boolean;
+  width: number;
+  height: number;
   textContent: string;
+  readonly style: FakeStyle;
   insertBefore(node: FakeNode, child: FakeNode | null): FakeNode;
   appendChild(node: FakeNode): FakeNode;
   removeChild(node: FakeNode): FakeNode;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  getAttribute(name: string): string | null;
   addEventListener(type: string, listener: Listener): void;
   dispatch(type: string): void;
   listenerCount(type: string): number;
@@ -35,6 +49,8 @@ const COMMENT = "#comment";
 export function createFakeNode(nodeName: string, data = ""): FakeNode {
   const childNodes: FakeNode[] = [];
   const listeners = new Map<string, Listener[]>();
+  const styles = new Map<string, string>();
+  const attributes = new Map<string, string>();
 
   const detach = (node: FakeNode) => {
     node.parentNode?.removeChild(node);
@@ -42,15 +58,44 @@ export function createFakeNode(nodeName: string, data = ""): FakeNode {
 
   const nextSibling = (child: FakeNode) => childNodes[childNodes.indexOf(child) + 1] ?? null;
 
+  const style: FakeStyle = {
+    setProperty(name: string, value: string | null): void {
+      if (value === null || value === "") {
+        styles.delete(name);
+
+        return;
+      }
+
+      styles.set(name, value);
+    },
+
+    removeProperty(name: string): string {
+      const previous = styles.get(name) ?? "";
+
+      styles.delete(name);
+
+      return previous;
+    },
+
+    getPropertyValue(name: string): string {
+      return styles.get(name) ?? "";
+    },
+  };
+
   const node: FakeNode = {
     nodeName,
     childNodes,
     parentNode: null,
     data,
     className: "",
+    type: "",
+    placeholder: "",
     value: "",
     checked: false,
     disabled: false,
+    width: 0,
+    height: 0,
+    style,
 
     get textContent(): string {
       return nodeName === TEXT ? node.data : childNodes.map((child) => child.textContent).join("");
@@ -105,6 +150,18 @@ export function createFakeNode(nodeName: string, data = ""): FakeNode {
       child.parentNode = null;
 
       return child;
+    },
+
+    setAttribute(name: string, value: string): void {
+      attributes.set(name, value);
+    },
+
+    removeAttribute(name: string): void {
+      attributes.delete(name);
+    },
+
+    getAttribute(name: string): string | null {
+      return attributes.get(name) ?? null;
     },
 
     addEventListener(type: string, listener: Listener): void {
