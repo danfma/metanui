@@ -5,13 +5,14 @@ import { ComputedNode } from "./computed-node.js";
 import { DependencyGraph } from "./graph/dependency-graph.js";
 import { ReactiveFlags } from "./graph/reactive-flags.js";
 import type { ReactiveNode } from "./graph/reactive-node.js";
+import { IReadable$runtimeType, type IReadable } from "./i-readable.js";
 import { FlushLoop } from "./scheduling/flush-loop.js";
 import { Tracking } from "./tracking.js";
 import type { IEqualityComparer } from "metano-runtime/system/collections";
 
 let Computed$rt: ClassType<Computed<unknown>> | undefined;
 
-export class Computed<T> extends ComputedNode {
+export class Computed<T> extends ComputedNode implements IReadable<T> {
   declare private _compute: (() => T) | null;
   declare private _comparer: IEqualityComparer<T> | null;
   declare private _value: T;
@@ -37,7 +38,9 @@ export class Computed<T> extends ComputedNode {
       namespace: "Metanui.Reactive",
       ctor: Computed,
       base: () => ComputedNode.$runtimeType,
-      interfaces: [],
+      interfaces: [
+        () => IReadable$runtimeType,
+      ],
       typeParameters: ["T"],
       isAbstract: false,
       isValueType: false,

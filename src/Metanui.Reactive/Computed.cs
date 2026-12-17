@@ -15,7 +15,7 @@ namespace Metanui.Reactive;
 /// before reading any dependency is not stuck for good; here the retry runs in the next flush pass
 /// (spec 4.2).
 /// </remarks>
-public sealed class Computed<T> : ComputedNode
+public sealed class Computed<T> : ComputedNode, IReadable<T>
 {
     private Func<T>? _compute;
     private IEqualityComparer<T>? _comparer;

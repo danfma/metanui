@@ -14,6 +14,10 @@ public static class SignalScenarios
         new Scenario("update builds on a plain write", UpdateBuildsOnPlainWrite),
         new Scenario("update inside a computation throws", UpdateInsideComputationThrows),
         new Scenario("update to an equal value is skipped", UpdateToEqualValueIsSkipped),
+        new Scenario(
+            "signal and computed assign covariantly to IReadable",
+            SignalAndComputedAssignCovariantlyToIReadable
+        ),
     ];
 
     private static void ReadsInitialValue(IExpect expect)
@@ -139,6 +143,52 @@ public static class SignalScenarios
             runs,
             "an update that nets out to the committed value notifies nothing"
         );
+    }
+
+    private static void SignalAndComputedAssignCovariantlyToIReadable(IExpect expect)
+    {
+        var source = Reactivity.Signal("hello");
+        var derived = Reactivity.Computed(() => $"{source.Value}!");
+
+        IReadable<string?> readableSignal = source;
+        IReadable<string?> readableComputed = derived;
+
+        expect.Equal("hello", readableSignal.Peek(), "signal peek through covariant IReadable");
+        expect.Equal(
+            "hello!",
+            readableComputed.Peek(),
+            "computed peek through covariant IReadable"
+        );
+
+        string? seenSignal = null;
+        string? seenComputed = null;
+        var peekRuns = 0;
+
+        Reactivity.Effect(() => readableSignal.Value, (value, previous) => seenSignal = value);
+        Reactivity.Effect(() => readableComputed.Value, (value, previous) => seenComputed = value);
+
+        Reactivity.Effect(
+            () =>
+            {
+                peekRuns++;
+
+                return readableSignal.Peek();
+            },
+            (value, previous) => { }
+        );
+
+        Reactivity.Flush();
+
+        expect.Equal("hello", seenSignal, "initial signal read through IReadable");
+        expect.Equal("hello!", seenComputed, "initial computed read through IReadable");
+        expect.Equal(1, peekRuns, "peek effect ran once initially");
+
+        source.Value = "world";
+        Reactivity.Flush();
+
+        expect.Equal("world", seenSignal, "updated signal read through IReadable");
+        expect.Equal("world!", seenComputed, "updated computed read through IReadable");
+        expect.Equal(1, peekRuns, "peek through IReadable stays untracked");
     }
 
     private sealed class CaseInsensitiveComparer : IEqualityComparer<string>

@@ -46,7 +46,7 @@ class SignalScenarios$Point {
 }
 
 export class SignalScenarios {
-  static readonly all: Scenario[] = [new Scenario("signal reads its initial value", SignalScenarios.readsInitialValue), new Scenario("write is invisible until flush", SignalScenarios.writeIsInvisibleUntilFlush), new Scenario("last write wins", SignalScenarios.lastWriteWins), new Scenario("flush without writes is a no-op", SignalScenarios.flushWithoutWritesIsNoOp), new Scenario("custom comparer is used", SignalScenarios.customComparerIsUsed), new Scenario("update chains on the pending write", SignalScenarios.updateChainsOnPendingWrite), new Scenario("update builds on a plain write", SignalScenarios.updateBuildsOnPlainWrite), new Scenario("update inside a computation throws", SignalScenarios.updateInsideComputationThrows), new Scenario("update to an equal value is skipped", SignalScenarios.updateToEqualValueIsSkipped)];
+  static readonly all: Scenario[] = [new Scenario("signal reads its initial value", SignalScenarios.readsInitialValue), new Scenario("write is invisible until flush", SignalScenarios.writeIsInvisibleUntilFlush), new Scenario("last write wins", SignalScenarios.lastWriteWins), new Scenario("flush without writes is a no-op", SignalScenarios.flushWithoutWritesIsNoOp), new Scenario("custom comparer is used", SignalScenarios.customComparerIsUsed), new Scenario("update chains on the pending write", SignalScenarios.updateChainsOnPendingWrite), new Scenario("update builds on a plain write", SignalScenarios.updateBuildsOnPlainWrite), new Scenario("update inside a computation throws", SignalScenarios.updateInsideComputationThrows), new Scenario("update to an equal value is skipped", SignalScenarios.updateToEqualValueIsSkipped), new Scenario("signal and computed assign covariantly to IReadable", SignalScenarios.signalAndComputedAssignCovariantlyToIReadable)];
 
   private constructor() { }
 
@@ -135,5 +135,34 @@ export class SignalScenarios {
     Reactivity.flush();
     expect.equal(5, count.value, "value is unchanged");
     expect.equal(baseline, runs, "an update that nets out to the committed value notifies nothing");
+  }
+
+  private static signalAndComputedAssignCovariantlyToIReadable(expect: IExpect): void {
+    const source = Reactivity.signal("hello");
+    const derived = Reactivity.computed(() => `${source.value}!`);
+    const readableSignal = source;
+    const readableComputed = derived;
+    expect.equal("hello", readableSignal.peek(), "signal peek through covariant IReadable");
+    expect.equal("hello!", readableComputed.peek(), "computed peek through covariant IReadable");
+    let seenSignal = null as string | null;
+    let seenComputed = null as string | null;
+    let peekRuns = 0;
+    Reactivity.effect(() => readableSignal.value, (value: string | null, previous: string | null) => seenSignal = value);
+    Reactivity.effect(() => readableComputed.value, (value: string | null, previous: string | null) => seenComputed = value);
+    Reactivity.effect(() => {
+      peekRuns = (peekRuns + 1) | 0;
+
+      return readableSignal.peek();
+    }, (value: string | null, previous: string | null) => {
+    });
+    Reactivity.flush();
+    expect.equal("hello", seenSignal, "initial signal read through IReadable");
+    expect.equal("hello!", seenComputed, "initial computed read through IReadable");
+    expect.equal(1, peekRuns, "peek effect ran once initially");
+    source.value = "world";
+    Reactivity.flush();
+    expect.equal("world", seenSignal, "updated signal read through IReadable");
+    expect.equal("world!", seenComputed, "updated computed read through IReadable");
+    expect.equal(1, peekRuns, "peek through IReadable stays untracked");
   }
 }
