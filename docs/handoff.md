@@ -1,8 +1,8 @@
 # Handoff — Metanui
 
-## Status (2026-12-18): `Metanui.Ui` v2 promoted (`main`) & `Metanui.Ui.Avalonia` implemented (`feat/avalonia-renderer`), Metano 5.1.1
+## Status (2026-12-18): `Metanui.Ui` v2 & `Metanui.Ui.Avalonia` on `main`, real-browser DOM benchmark on `feat/browser-dom-benchmark`, Metano 5.1.1
 
-MewUI/Flutter-style deferred widget builders graduated into `main`, retiring legacy HTML-DSL v1 (`INodePort`, `View`, `Prop<T>`) and the entire Roslyn source generator stack (`src/Metanui.Ui.Generators`, `tests/Metanui.Ui.Generators.Tests`). The second platform adapter (`Metanui.Ui.Avalonia`, Avalonia `12.2.2`) is implemented on `feat/avalonia-renderer` and verified headless.
+MewUI/Flutter-style deferred widget builders and `Metanui.Ui.Avalonia` (`Avalonia 12.2.2`) are on `main`, retiring legacy HTML-DSL v1 (`INodePort`, `View`, `Prop<T>`) and `src/Metanui.Ui.Generators`. Branch `feat/browser-dom-benchmark` adds the real-browser headless Chromium benchmark (`bench/Metanui.Bench.Browser` + `bench/browser-dom`) comparing Vanilla, compiled SolidJS `1.9.7`, and `Metanui.Ui` v2.
 
 ### Current architecture & packages
 
@@ -12,22 +12,22 @@ MewUI/Flutter-style deferred widget builders graduated into `main`, retiring leg
 - `src/Metanui.Ui.Web` (`metanui-ui-web`): `[External]` DOM interfaces (`Node.FirstChild`, `Text`, `HTMLElement`, `HTMLInputElement`, `HTMLButtonElement`, `HTMLCanvasElement`, `CSSStyleDeclaration`), `DomWidgetRenderer` (in-place DOM `Text` child updates via `firstChild.Data`, zero `Nullable<int>.Value` throws), `HtmlElement`, `Html`, `WebWidgetExtensions`, `MicrotaskScheduler`, `WebApp.Mount`.
 - `src/Metanui.Ui.Avalonia` (.NET only, Avalonia `12.2.2`): `AvaloniaWidgetRenderer` (`StackContainer`, `GridContainer`, `RegionAnchor`, `ManagedTextBox`, `ManagedCheckBox`), `AvaloniaDispatcherScheduler`, `AvaloniaApp.Mount` (`Panel` and `ContentControl`), `AvaloniaWidgetExtensions` (`.Control(...)`, `.Classes(...)`).
 - `samples/Metanui.Samples.Counter` (`metanui-samples-counter`) & `samples/counter-web`: counter app rebuilt on `Metanui.Ui` v2 and Web escape hatches.
-- Tests & benchmarks: `tests/Metanui.Reactive.Tests`, `tests/Metanui.Ui.Tests`, `tests/Metanui.Ui.Avalonia.Tests` (Headless UI thread session), `tests/js/fake-dom` (`attachMountFixture`), `tests/js/ui`, `tests/js/ui-web`, `tests/js/counter-web`, and `bench/ui-mount/`.
+- Tests & benchmarks: `tests/Metanui.Reactive.Tests`, `tests/Metanui.Ui.Tests`, `tests/Metanui.Ui.Avalonia.Tests` (Headless UI thread session), `tests/js/fake-dom` (`attachMountFixture`), `tests/js/ui`, `tests/js/ui-web`, `tests/js/counter-web`, `bench/ui-mount/`, and `bench/browser-dom/` (`bench/Metanui.Bench.Browser`).
 
 ### Verified baseline (2026-12-18, Metano 5.1.1, Avalonia 12.2.2)
 
 - `dotnet build`: 0 warnings, 0 errors; TS emitted cleanly under `targets/js/*`.
 - `dotnet test`: **211/211 pass** (`Metanui.Reactive.Tests` `148`, `Metanui.Ui.Tests` `44`, `Metanui.Ui.Avalonia.Tests` `19`).
 - `bun test`: **239/239 pass** (`808` assertions across `12` files).
-- `bun run --cwd samples/counter-web build`: `261` modules (`173.19 KB`).
-- `scripts/bench-reactivity.sh test`: **12/12 pass**.
-- `bench/ui-mount` host macOS arm64 (`Node v24.11.0` V8 / `Bun 1.4.2` JSC) vs spike baseline: Node `mount 1,000` `11.41 ms` (`-12.6%`), `mount 10,000` `209.76 ms` (`-7.4%`), `update single row x1,000` `1.46 ms` (`-33.6%`), `10k heap` `35,930 B/row` (`-0.1%`); Bun `update every 10th` `0.15 ms` (`-24.1%`), `update single row x1,000` `0.21 ms` (`-33.2%`), `10k heap` `14,317 B/row` (`-0.3%`).
-- `sbx` Linux arm64 Docker Sandbox (`load 0.00..1.09`, `Bun 1.4.5` / `Node v22.24.0`): `bench/ui-mount` Bun `mount 10,000` `59.54 ms`, `update single row x1,000` `0.21 ms` (`-33.4%`), `10k heap` `14,318 B/row` (`-0.3%`); `bench-reactivity` Bun beats Solid 2.0 on 20/20 benchmarks and alien-signals on 15/20, Node v22 beats Solid 2.0 on 17/20.
-- `bench/ui-mount/bench:bundle`: Counter sample `89,085 B` min / `21,868 B` gzip (`115` modules); Minimal builders `72,692 B` min / `18,649 B` gzip (`90` modules).
+- `bun run --cwd bench/browser-dom bench` (Chromium `160.0.8195.19` on Apple M1 Pro vs compiled SolidJS `1.9.7` & Vanilla):
+  - `replace 1,000` `20.90 ms` (`-32.8%` vs Solid `31.10 ms`), `append 1,000` `18.90 ms` (`-42.2%` vs Solid `32.70 ms`), `update every 10th` `4.70 ms` (`+9.3%`), `create 10,000` `169.80 ms` (`+14.3%`), `10,000 rows` CDP heap `13.03 MB` (`-8.0%` vs Solid `14.17 MB`).
+  - Bottlenecks exposed: `swap 2 rows (1 <-> 998)` (`14.50 ms` vs Solid `2.20 ms` — needs small-move/LIS reconciliation in `ListRegion.Arrange`) and `select row` (`2.60 ms` vs Solid `1.10 ms` — needs O(1) `Selector` primitive).
+  - Browser bundle: `80,416 B` min / `20,647 B` gzip vs SolidJS `19,761 B` min / `7,784 B` gzip.
+- `bench/ui-mount` & `bench-reactivity`: see `README.md` for host macOS (`Node v24.11.0`, `Bun 1.4.2`) and `sbx` Linux arm64 (`Bun 1.4.5`, `Node v22.24.0`) numbers.
 
 ### Active next steps
 
-1. **Real-browser `js-framework-benchmark` vs SolidJS:** Chromium/Playwright was unavailable in the minimal `sbx` image; run a real-DOM comparison against Solid 2.0 in Chromium next.
+1. **Reconciler & selection optimizations (`ListRegion.Arrange` + `Selector`):** add small-move/LIS fast path for swaps/reorders (fixing `14.50 ms` vs `2.20 ms`) and an O(1) `Selector` signal primitive for list selection (fixing `2.60 ms` vs `1.10 ms`), plus fast `Clear()` on detached parent containers (`3.50 ms` vs `2.20 ms`).
 2. **Avalonia desktop sample host (`samples/Metanui.Samples.Counter.Desktop`):** share `CounterList`/`Counter` across Web and Avalonia in a runnable desktop host window.
 3. **Metano & bundle ergonomics:** monitor Metano #852 (unused overload dispatchers emitted on classes like `Label`, `Button`, `TextInput`, `Checkbox`) and consider whether common modifiers (`FontWeight`, `TextAlign`, scroll/wrap containers) belong in `Metanui.Ui`.
 4. **Reactive core follow-ups:** V8 `cellx1000`/`cellx2500` optimization and the reentrant-read-from-unwatch-cleanup issue documented below.

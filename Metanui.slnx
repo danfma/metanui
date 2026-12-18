@@ -7,6 +7,9 @@
     <Project Path="src/Metanui.Ui.Scenarios/Metanui.Ui.Scenarios.csproj" />
     <Project Path="src/Metanui.Ui.Web/Metanui.Ui.Web.csproj" />
   </Folder>
+  <Folder Name="/bench/">
+    <Project Path="bench/Metanui.Bench.Browser/Metanui.Bench.Browser.csproj" />
+  </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Metanui.Samples.Counter/Metanui.Samples.Counter.csproj" />
   </Folder>

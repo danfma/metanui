@@ -1,0 +1,22 @@
+{
+  "name": "metanui-browser-dom-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun ./build.ts",
+    "test": "bun ./run.ts --verify-only",
+    "bench": "bun ./run.ts"
+  },
+  "dependencies": {
+    "@babel/core": "^7.28.0",
+    "@babel/preset-typescript": "^7.27.0",
+    "babel-preset-solid": "^1.9.7",
+    "metano-runtime": "^5.1.1",
+    "metanui-bench-browser": "workspace:*",
+    "metanui-reactive": "workspace:*",
+    "metanui-ui": "workspace:*",
+    "metanui-ui-web": "workspace:*",
+    "playwright-core": "^1.58.0",
+    "solid-js": "^1.9.7"
+  }
+}

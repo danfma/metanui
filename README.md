@@ -91,6 +91,11 @@ protected override Widget Build() =>
 - **Bundles (`bench/ui-mount/bench-bundle.ts`, `Bun.build` + `zlib`):**
   - **Counter sample (`samples/counter-web/main.ts`):** `89,085 B` minified, `21,868 B` gzip, `19,439 B` brotli (`115` modules; `173,219 B` unminified).
   - **Minimal tree-shaken (`tests/js/ui-web/tree-shaking/minimal-builders.ts`, `VStack` + `Label` + `Button`):** `72,692 B` minified (`-775 B` vs spike minimal), `18,649 B` gzip, `16,669 B` brotli (`90` modules); `ShowWidget`, `ForWidget`, `ListRegion`, `GroupWidget`, `Grid`, `Border`, `Checkbox`, `TextInput`, `WidgetModifiers`, `HtmlElement`, and `WebWidgetExtensions` are tree-shaken out.
+- **Real-browser DOM benchmark (`bench/browser-dom/`, Chromium `160.0.8195.19` on Apple M1 Pro):**
+  - Comparing compiled **Vanilla DOM**, **compiled SolidJS (`1.9.7` via `babel-preset-solid`)**, and **`Metanui.Ui` v2** across the 9 keyed `js-framework-benchmark` workloads (full click → paint frame latency, 7 rounds / 5 for 10k):
+    - **Memory & large/batch workloads:** After 10,000 rows, Metanui uses **13.03 MB** post-GC JS heap (**-8.0%** vs SolidJS `14.17 MB`), runs `append 1,000 rows` in **18.90 ms** (**-42.2%** vs SolidJS `32.70 ms`), `replace 1,000 rows` in **20.90 ms** (**-32.8%** vs SolidJS `31.10 ms`), `create 10,000 rows` in **169.80 ms** (**+14.3%** vs SolidJS, **+6.4%** vs Vanilla), and `update every 10th` in **4.70 ms** (**+9.3%** vs SolidJS `4.30 ms`).
+    - **Identified optimization targets:** `swap 2 rows (1 <-> 998)` (`14.50 ms` vs SolidJS `2.20 ms` — lacks LIS/small-move fast path in `ListRegion.Arrange`) and `select row` (`2.60 ms` vs SolidJS `1.10 ms` — O(N) `_selected.Value == row.Id` binding vs `createSelector`).
+    - **Benchmark app bundle:** `80,416 B` min / `20,647 B` gzip (`18,453 B` brotli) vs SolidJS `19,761 B` min / `7,784 B` gzip.
 - **Reactive core performance (`scripts/bench-reactivity.sh`, `bench/reactivity/README.md`):**
   - Harness tests: **12/12 pass**.
   - On Linux arm64 Docker Sandbox (`sbx`, `load 0.18..1.09`): **Bun 1.4.5 (JSC)** beats Solid 2.0 across all 20 benchmarks (e.g., `updateSignals` `437.78 ms` vs `1,513.34 ms`, `2-10x5 - lazy80%` `207.50 ms` vs `1,786.31 ms`) and beats alien-signals on 15/20 benchmarks; **Node v22.24.0 (V8)** beats Solid 2.0 on 17/20 benchmarks (`cellx1000`, `cellx2500`, and Node v22 `createSignals` remain open; on host Node `v24.11.0`, `createSignals` is `1.74 ms`, `-84%` vs Solid 2.0).
@@ -114,4 +119,6 @@ bun run --cwd samples/counter-web build              # builds samples/counter-we
 bun run --cwd bench/ui-mount bench:bun               # UI benchmark on Bun (JSC)
 bun run --cwd bench/ui-mount bench:node              # UI benchmark on Node (V8)
 bun run --cwd bench/ui-mount bench:bundle            # bundle size & tree-shaking breakdown
+bun run --cwd bench/browser-dom test                 # verify real Chromium DOM benchmark apps
+bun run --cwd bench/browser-dom bench                # Chromium DOM benchmark vs SolidJS & Vanilla
 ```

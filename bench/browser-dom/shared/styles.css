@@ -1,0 +1,46 @@
+.bench-app {
+  font-family: system-ui, sans-serif;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  align-items: center;
+  padding: 2px 4px;
+}
+
+.row.danger {
+  background: #ffd6d6;
+}
+
+.col-id {
+  min-width: 48px;
+  color: #555;
+}
+
+.col-label {
+  cursor: pointer;
+  text-align: left;
+}
+
+.col-remove {
+  cursor: pointer;
+}

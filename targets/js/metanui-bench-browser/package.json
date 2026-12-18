@@ -1,0 +1,22 @@
+{
+  "name": "metanui-bench-browser",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./metanui/bench/browser": {
+      "bun": "./src/metanui/bench/browser/index.ts",
+      "types": "./dist/metanui/bench/browser/index.d.ts",
+      "import": "./dist/metanui/bench/browser/index.js"
+    }
+  },
+  "dependencies": {
+    "metanui-reactive": "^1.0.0",
+    "metanui-ui": "^1.0.0",
+    "metanui-ui-web": "^1.0.0"
+  },
+  "peerDependencies": {
+    "metano-runtime": "^5.1.1"
+  }
+}
