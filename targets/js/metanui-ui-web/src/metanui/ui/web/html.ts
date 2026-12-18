@@ -1,49 +1,30 @@
-import { Builder } from "metanui-ui/metanui/ui/building";
+import { isString } from "metano-runtime";
+import { HtmlElement } from "./html-element.js";
 
-export function div(build: (obj: HTMLElement) => void): void {
-  create("div", build);
+export function elementStringActionOfTElement<TElement extends HTMLElement>(tagName: string, configure: (obj: TElement) => void): HtmlElement {
+  return new HtmlElement(tagName).configure((native) => configure(native as unknown as TElement));
 }
 
-export function span(build: (obj: HTMLElement) => void): void {
-  create("span", build);
+export function elementStringActionOfHTMLElementOrNull(tagName: string, configure: ((obj: HTMLElement) => void) | null = null): HtmlElement {
+  const element = new HtmlElement(tagName);
+
+  if (configure != null) {
+    element.configure(configure);
+  }
+
+  return element;
 }
 
-export function p(build: (obj: HTMLElement) => void): void {
-  create("p", build);
-}
+export function element<TElement extends HTMLElement>(tagName: string, configure: (obj: TElement) => void): HtmlElement;
+export function element(tagName: string, configure: ((obj: HTMLElement) => void) | null): HtmlElement;
+export function element(...args: unknown[]): any {
+  if (args.length === 2 && isString(args[0]) && typeof args[1] === "function") {
+    return elementStringActionOfTElement(args[0] as any, args[1] as any);
+  }
 
-export function h1(build: (obj: HTMLElement) => void): void {
-  create("h1", build);
-}
+  if (args.length >= 1 && args.length <= 2 && isString(args[0]) && (args[1] === undefined || args[1] === null || typeof args[1] === "function")) {
+    return elementStringActionOfHTMLElementOrNull(args[0] as string, args[1] as ((obj: HTMLElement) => void) | null);
+  }
 
-export function h2(build: (obj: HTMLElement) => void): void {
-  create("h2", build);
-}
-
-export function h3(build: (obj: HTMLElement) => void): void {
-  create("h3", build);
-}
-
-export function section(build: (obj: HTMLElement) => void): void {
-  create("section", build);
-}
-
-export function button(build: (obj: HTMLButtonElement) => void): void {
-  create("button", build);
-}
-
-export function input(build: (obj: HTMLInputElement) => void): void {
-  create("input", build);
-}
-
-export function ul(build: (obj: HTMLElement) => void): void {
-  create("ul", build);
-}
-
-export function li(build: (obj: HTMLElement) => void): void {
-  create("li", build);
-}
-
-function create<TElement extends HTMLElement>(tagName: string, build: (obj: TElement) => void): void {
-  Builder.create(document.createElement(tagName) as unknown as TElement, build);
+  throw new Error("No matching overload for element");
 }

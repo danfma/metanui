@@ -1,12 +1,12 @@
 using Metanui.Reactive;
 using Metanui.Reactive.Scenarios;
+using Metanui.Ui.Scenarios.Components;
 using Metanui.Ui.Scenarios.Fakes;
-using static Metanui.Ui.Scenarios.Fakes.FakeViews;
-using static Metanui.Ui.View;
+using static Metanui.Ui.Flow;
 
 namespace Metanui.Ui.Scenarios;
 
-/// <summary>Scenarios for <c>For</c>: item regions kept, moved and removed.</summary>
+/// <summary>Scenarios for <see cref="Flow.For" />: item regions kept, moved, and removed.</summary>
 public static class ForScenarios
 {
     public static Scenario[] All { get; } =
@@ -33,8 +33,8 @@ public static class ForScenarios
             MovedItemsTakeTheirNestedRegionsAlong
         ),
         new Scenario(
-            "an item rendering several nodes moves them together",
-            AnItemRenderingSeveralNodesMovesThemTogether
+            "an item mounting several nodes moves them together",
+            AnItemMountingSeveralNodesMovesThemTogether
         ),
         new Scenario(
             "clearing the list removes every item node",
@@ -47,20 +47,15 @@ public static class ForScenarios
     {
         var host = new FakeHost();
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a", "b", "c"]);
-        var renders = 0;
+        var mounts = 0;
         var disposed = new List<string>();
 
-        host.Render(() =>
-            For(
-                () => items.Value,
-                item =>
-                {
-                    renders++;
-                    Reactivity.OnCleanup(() => disposed.Add(item));
-                    Label(item);
-                }
-            )
-        );
+        host.Mount(For(items, item => new ActionWidget(context =>
+            {
+                mounts++;
+                Reactivity.OnCleanup(() => disposed.Add(item));
+                new Label(item).Mount(context);
+            })));
 
         expect.Equal("label\"a\" label\"b\" label\"c\"", host.Print(), "initial");
 
@@ -68,7 +63,7 @@ public static class ForScenarios
         Reactivity.Flush();
 
         expect.Equal("label\"d\" label\"a\" label\"b\" label\"c\"", host.Print(), "added");
-        expect.Equal(4, renders, "only the added item renders");
+        expect.Equal(4, mounts, "only the added item mounts");
 
         items.Value = ["d", "a", "c"];
         Reactivity.Flush();
@@ -80,17 +75,17 @@ public static class ForScenarios
         Reactivity.Flush();
 
         expect.Equal("label\"c\" label\"a\" label\"d\"", host.Print(), "reordered");
-        expect.Equal(4, renders, "a reorder renders nothing");
+        expect.Equal(4, mounts, "a reorder mounts nothing");
         expect.Equal(1, disposed.Count, "a reorder disposes nothing");
     }
 
-    /// <summary>Each moved item moves its node and its end anchor: two port inserts.</summary>
+    /// <summary>Each moved item moves its node and its end anchor: two renderer inserts.</summary>
     private static void ForMovesOnlyTheItemsOutOfPlace(IExpect expect)
     {
         var host = new FakeHost();
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a", "b", "c", "d", "e"]);
 
-        host.Render(() => For(() => items.Value, item => Label(item)));
+        host.Mount(For(() => items.Value, item => new Label(item)));
 
         items.Value = ["a", "d", "c", "b", "e"];
         Reactivity.Flush();
@@ -101,7 +96,7 @@ public static class ForScenarios
             "swapped"
         );
 
-        expect.Equal(4, host.Port.Moves, "two items move");
+        expect.Equal(4, host.Renderer.Moves, "two items move");
 
         items.Value = ["e", "b", "c", "d", "a"];
         Reactivity.Flush();
@@ -112,25 +107,25 @@ public static class ForScenarios
             "reversed"
         );
 
-        expect.Equal(12, host.Port.Moves, "four more items move");
+        expect.Equal(12, host.Renderer.Moves, "four more items move");
     }
 
     /// <summary>
-    /// A new item is rendered last, then moved once into place: its node and its end anchor, two
-    /// port moves, and no kept item moves.
+    /// A new item is mounted last, then moved once into place: its node and its end anchor, two
+    /// renderer moves, and no kept item moves.
     /// </summary>
     private static void APrependOrAMiddleInsertMovesNoKeptItem(IExpect expect)
     {
         var host = new FakeHost();
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a", "b", "c"]);
 
-        host.Render(() => For(() => items.Value, item => Label(item)));
+        host.Mount(For(items, item => new Label(item)));
 
         items.Value = ["d", "a", "b", "c"];
         Reactivity.Flush();
 
         expect.Equal("label\"d\" label\"a\" label\"b\" label\"c\"", host.Print(), "prepended");
-        expect.Equal(2, host.Port.Moves, "only the prepended item moves");
+        expect.Equal(2, host.Renderer.Moves, "only the prepended item moves");
 
         items.Value = ["d", "a", "x", "b", "c"];
         Reactivity.Flush();
@@ -141,7 +136,7 @@ public static class ForScenarios
             "inserted in the middle"
         );
 
-        expect.Equal(4, host.Port.Moves, "only the inserted item moves");
+        expect.Equal(4, host.Renderer.Moves, "only the inserted item moves");
     }
 
     /// <summary>
@@ -154,24 +149,15 @@ public static class ForScenarios
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a", "b"]);
         var errors = new List<string>();
 
-        Reactivity.ErrorBoundary(
-            () =>
-                host.Render(() =>
-                    For(
-                        () => items.Value,
-                        item =>
-                        {
-                            Label(item);
+        Reactivity.ErrorBoundary(() => host.Mount(For(items, item => new ActionWidget(context =>
+                    {
+                        new Label(item).Mount(context);
 
-                            if (item == "x")
-                            {
-                                throw new InvalidOperationException("boom");
-                            }
+                        if (item == "x")
+                        {
+                            throw new InvalidOperationException("boom");
                         }
-                    )
-                ),
-            error => errors.Add(error.Message)
-        );
+                    }))), error => errors.Add(error.Message));
 
         items.Value = ["a", "x", "b"];
         Reactivity.Flush();
@@ -189,22 +175,22 @@ public static class ForScenarios
     private static void KeyedForKeepsAnItemWhoseRecordChanges(IExpect expect)
     {
         var host = new FakeHost();
-        var renders = 0;
+        var mounts = 0;
 
         var items = Reactivity.Signal<IReadOnlyList<Entry>>([
             new Entry(1, "one"),
             new Entry(2, "two"),
         ]);
 
-        host.Render(() =>
+        host.Mount(
             For(
-                () => items.Value,
+                items,
                 entry => entry.Id,
-                entry =>
+                entry => new ActionWidget(context =>
                 {
-                    renders++;
-                    Label(entry.Name);
-                }
+                    mounts++;
+                    new Label(entry.Name).Mount(context);
+                })
             )
         );
 
@@ -212,7 +198,7 @@ public static class ForScenarios
         Reactivity.Flush();
 
         expect.Equal("label\"two\" label\"one\"", host.Print(), "kept by key, moved");
-        expect.Equal(2, renders, "nothing renders again");
+        expect.Equal(2, mounts, "nothing mounts again");
     }
 
     private static void MovedItemsTakeTheirNestedRegionsAlong(IExpect expect)
@@ -221,15 +207,13 @@ public static class ForScenarios
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a", "b"]);
         var marked = Reactivity.Signal(true);
 
-        host.Render(() =>
-            For(
-                () => items.Value,
-                item =>
-                {
-                    Label(item);
-                    Show(() => marked.Value, () => Label($"{item}!"));
-                    For(() => items.Value, inner => Label($"{item}{inner}"));
-                }
+        host.Mount(
+            For(items, item =>
+                Group(
+                    new Label(item),
+                    Show(marked, () => new Label($"{item}!")),
+                    For(items, inner => new Label($"{item}{inner}"))
+                )
             )
         );
 
@@ -252,27 +236,18 @@ public static class ForScenarios
         );
     }
 
-    private static void AnItemRenderingSeveralNodesMovesThemTogether(IExpect expect)
+    private static void AnItemMountingSeveralNodesMovesThemTogether(IExpect expect)
     {
         var host = new FakeHost();
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a", "b", "c"]);
 
-        host.Render(() =>
-            For(
-                () => items.Value,
-                item =>
-                {
-                    Label(item);
-                    Text(item);
-                }
-            )
-        );
+        host.Mount(For(items, item => Group(new Label(item), new Button(item))));
 
         items.Value = ["c", "a", "b"];
         Reactivity.Flush();
 
         expect.Equal(
-            "label\"c\" 'c' label\"a\" 'a' label\"b\" 'b'",
+            "label\"c\" button\"c\" label\"a\" button\"a\" label\"b\" button\"b\"",
             host.Print(),
             "nodes moved as a group"
         );
@@ -284,17 +259,12 @@ public static class ForScenarios
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a", "b"]);
         var live = 0;
 
-        host.Render(() =>
-            For(
-                () => items.Value,
-                item =>
-                {
-                    live++;
-                    Reactivity.OnCleanup(() => live--);
-                    Box(box => Label(item));
-                }
-            )
-        );
+        host.Mount(For(items, item => new ActionWidget(context =>
+            {
+                live++;
+                Reactivity.OnCleanup(() => live--);
+                new VStack().Children(new Label(item)).Mount(context);
+            })));
 
         items.Value = [];
         Reactivity.Flush();
@@ -309,18 +279,19 @@ public static class ForScenarios
         var host = new FakeHost();
         var items = Reactivity.Signal<IReadOnlyList<string>>([]);
 
-        host.Render(() =>
-        {
-            Label("first");
-            For(() => items.Value, item => Label(item));
-            Label("last");
-        });
+        host.Mount(
+            Group(
+                new Label("first"),
+                For(() => items.Value, item => item, item => new Label(item)),
+                new Label("last")
+            )
+        );
 
         items.Value = ["a", "b"];
         Reactivity.Flush();
 
         expect.Equal("label\"first\" label\"a\" label\"b\" label\"last\"", host.Print(), "tree");
-        expect.Equal(0, host.Port.Moves, "an append moves nothing");
+        expect.Equal(0, host.Renderer.Moves, "an append moves nothing");
     }
 
     private sealed record Entry(int Id, string Name);

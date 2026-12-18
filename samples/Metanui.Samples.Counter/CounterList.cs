@@ -1,55 +1,60 @@
-using Metano.Annotations;
 using Metanui.Reactive;
 using Metanui.Ui;
 using Metanui.Ui.Web;
-using static Metanui.Ui.Web.Html;
+using static Metanui.Ui.Flow;
 
 namespace Metanui.Samples.Counter;
 
-/// <summary>Adds counters on demand; each one keeps its state while others come and go.</summary>
-/// <remarks><c>Build</c> is generated from <see cref="Render" /> (Metanui.Ui.Generators).</remarks>
-public sealed partial class CounterList : Component<CounterList>
+/// <summary>Dynamic keyed list of counters with a toggleable grid summary and branch hint.</summary>
+public sealed class CounterList : Component
 {
-    private readonly Signal<IReadOnlyList<CounterEntry>> _entries = Reactivity.Signal<
-        IReadOnlyList<CounterEntry>
-    >([]);
-
+    private readonly Signal<IReadOnlyList<CounterEntry>> _entries;
+    private readonly Signal<bool> _showSummary;
+    private readonly Computed<int> _count;
     private int _nextId = 1;
 
-    [Ignore] // Metano #856: until Ignore is inherited from Component.Render.
-    protected override void Render()
+    public CounterList()
     {
-        Section(section =>
-        {
-            section.ClassName = "counter-list";
-            H2("Counters");
-            P($"In list: {_entries.Value.Count}");
-
-            Button(add =>
-            {
-                add.TextContent = "Add counter";
-                add.OnClick(AddCounter);
-            });
-
-            // A hint that exercises Show: a condition on reactive state becomes Show, which swaps
-            // the branch when it changes.
-            if (_entries.Value.Count == 0)
-            {
-                Span("No counters yet");
-            }
-            else
-            {
-                Span("Counters keep their own state");
-            }
-
-            foreach (var entry in _entries.Value.KeyedBy(entry => entry.Id))
-            {
-                Counter(label: $"#{entry.Id}", onRemove: () => RemoveCounter(entry.Id));
-            }
-        });
+        _entries = Reactivity.Signal<IReadOnlyList<CounterEntry>>([]);
+        _showSummary = Reactivity.Signal(true);
+        _count = Reactivity.Computed(() => _entries.Value.Count);
     }
 
-    // Metano #782: local functions are not transpiled, so these are private methods.
+    protected override Widget Build() =>
+        new VStack(spacing: 8)
+            .Class("counter-list")
+            .Html(el => el.SetAttribute("data-testid", "counter-list"))
+            .Children(
+                new Label("Counters").FontSize(20).Bold(),
+                new HStack(spacing: 6)
+                    .AlignCenter()
+                    .Children(
+                        new Checkbox("Show summary").BindChecked(_showSummary),
+                        new Label("Show summary")
+                    ),
+                new Grid(rows: "Auto, Auto", columns: "Auto, *", spacing: 8)
+                    .BindVisible(_showSummary)
+                    .Html(el => el.SetAttribute("data-testid", "summary-grid"))
+                    .Children(
+                        new Label("Summary:").Bold().Row(0).Column(0),
+                        new Label().BindText(_count, n => $"In list: {n}").Row(0).Column(1),
+                        new Label("State:").Row(1).Column(0),
+                        new Label("Keyed items").Row(1).Column(1)
+                    ),
+                new Button("Add counter").OnClick(AddCounter),
+                Show(
+                    () => _entries.Value.Count == 0,
+                    then: () => new Label("No counters yet"),
+                    otherwise: () => new Label("Counters keep their own state")
+                ),
+                For(
+                    _entries,
+                    key: entry => entry.Id,
+                    item: entry =>
+                        new Counter($"#{entry.Id}").OnRemove(() => RemoveCounter(entry.Id))
+                )
+            );
+
     private void AddCounter()
     {
         var entry = new CounterEntry(_nextId);

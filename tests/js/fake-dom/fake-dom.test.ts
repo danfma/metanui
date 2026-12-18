@@ -73,3 +73,34 @@ test("attributes can be set, read, and removed", () => {
 
   expect(element.getAttribute("data-id")).toBeNull();
 });
+
+test("firstChild reflects the first inserted child node or null when empty", () => {
+  const parent = document.createElement("div");
+  const first = document.createTextNode("one");
+  const second = document.createElement("span");
+
+  expect(parent.firstChild).toBeNull();
+
+  parent.appendChild(first);
+  parent.appendChild(second);
+
+  expect(parent.firstChild).toBe(first);
+  expect(parent.firstChild?.nodeName).toBe("#text");
+
+  parent.removeChild(first);
+
+  expect(parent.firstChild).toBe(second);
+
+  parent.removeChild(second);
+
+  expect(parent.firstChild).toBeNull();
+
+  parent.textContent = "reassigned";
+
+  expect(parent.firstChild?.nodeName).toBe("#text");
+  expect(parent.firstChild?.data).toBe("reassigned");
+
+  parent.textContent = "";
+
+  expect(parent.firstChild).toBeNull();
+});

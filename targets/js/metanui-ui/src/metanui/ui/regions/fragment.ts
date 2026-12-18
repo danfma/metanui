@@ -1,13 +1,13 @@
 import { List, throwModified } from "metano-runtime/system/collections";
-import type { INodePort } from "../i-node-port.js";
+import type { IWidgetRenderer } from "../i-widget-renderer.js";
 import { Region } from "./region.js";
 
 export class Fragment extends Region {
   declare private readonly _parts: List<Object>;
   declare private readonly _end: Object | null;
 
-  constructor(port: INodePort, parent: Object, end: Object | null) {
-    super(port, parent);
+  constructor(renderer: IWidgetRenderer, parent: Object, end: Object | null) {
+    super(renderer, parent);
     this._parts = List.of<Object>([]);
     this._end = end;
   }
@@ -44,13 +44,13 @@ export class Fragment extends Region {
         if (part instanceof Region && (region = part, true)) {
           region.moveBefore(anchor);
         } else {
-          this.port.insert(this.parent, part, anchor);
+          this.renderer.insert(this.parent, part, anchor);
         }
       }
     }
 
     if (this._end != null) {
-      this.port.insert(this.parent, this._end, anchor);
+      this.renderer.insert(this.parent, this._end, anchor);
     }
   }
 
@@ -67,13 +67,13 @@ export class Fragment extends Region {
         if ($i === $n) break;
         const part = $a[$i]!;
         if (!(part instanceof Region)) {
-          this.port.remove(this.parent, part);
+          this.renderer.remove(this.parent, part);
         }
       }
     }
 
     if (this._end != null) {
-      this.port.remove(this.parent, this._end);
+      this.renderer.remove(this.parent, this._end);
     }
   }
 

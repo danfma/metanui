@@ -13,6 +13,7 @@ export type FakeStyle = {
 export type FakeNode = {
   readonly nodeName: string;
   readonly childNodes: FakeNode[];
+  firstChild: FakeNode | null;
   parentNode: FakeNode | null;
   data: string;
   className: string;
@@ -85,6 +86,7 @@ export function createFakeNode(nodeName: string, data = ""): FakeNode {
   const node: FakeNode = {
     nodeName,
     childNodes,
+    firstChild: null,
     parentNode: null,
     data,
     className: "",
@@ -112,6 +114,8 @@ export function createFakeNode(nodeName: string, data = ""): FakeNode {
         child.parentNode = null;
       }
 
+      node.firstChild = null;
+
       if (value !== "") {
         node.appendChild(createFakeNode(TEXT, value));
       }
@@ -131,6 +135,7 @@ export function createFakeNode(nodeName: string, data = ""): FakeNode {
 
       childNodes.splice(index, 0, child);
       child.parentNode = node;
+      node.firstChild = childNodes[0] ?? null;
 
       return child;
     },
@@ -148,6 +153,7 @@ export function createFakeNode(nodeName: string, data = ""): FakeNode {
 
       childNodes.splice(index, 1);
       child.parentNode = null;
+      node.firstChild = childNodes[0] ?? null;
 
       return child;
     },

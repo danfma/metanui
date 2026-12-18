@@ -1,7 +1,7 @@
-import { expect, test } from "bun:test";
 import { List } from "metano-runtime/system/collections";
+import { expect, test } from "bun:test";
 import {
-  attachRenderFixture,
+  attachMountFixture,
   type FakeNode,
   findAll,
   findTag,
@@ -13,53 +13,60 @@ import {
   ManualFlushScheduler,
   Reactivity,
 } from "metanui-reactive/metanui/reactive";
-import { View } from "metanui-ui/metanui/ui";
-import { li, MicrotaskScheduler, p, span, ul } from "metanui-ui-web/metanui/ui/web";
+import {
+  Button,
+  for_SourceKeyItem,
+  Label,
+  showSourceThenOtherwise,
+  VStack,
+} from "metanui-ui/metanui/ui";
+import { MicrotaskScheduler } from "metanui-ui-web/metanui/ui/web";
 
-// WebApp.render: the microtask scheduler, disposal, and For/Show regions held by comment anchors.
+// WebApp.mount: microtask scheduler setup, disposal, and For/Show regions held by comment anchors.
 
-const { container, render } = attachRenderFixture();
+const { container, mount } = attachMountFixture();
 
 const snapshot = (items: string[]) => List.adopt(items, { fixedSize: true });
 
 const elementChildren = (parent: FakeNode) =>
   parent.childNodes.filter((child) => !child.nodeName.startsWith("#"));
 
-test("render installs the microtask scheduler, so a write flushes on the next microtask", async () => {
+test("mount installs the microtask scheduler so writes flush on the next microtask", async () => {
   const target = container();
   const label = Reactivity.signal("a");
 
-  render(target, () => p(() => View.text(() => label.value)));
+  mount(target, new Label().bindTextSource(label));
 
   expect(Reactivity.scheduler).toBeInstanceOf(MicrotaskScheduler);
+  expect(printChildren(target)).toBe("<span>a</span>");
 
   label.value = "b";
 
-  expect(printChildren(target)).toBe("<p>a</p>");
+  expect(printChildren(target)).toBe("<span>a</span>");
 
   await flushMicrotasks();
 
-  expect(printChildren(target)).toBe("<p>b</p>");
+  expect(printChildren(target)).toBe("<span>b</span>");
 });
 
-test("render replaces the core's default manual scheduler", () => {
+test("mount replaces the core's default manual scheduler", () => {
   Reactivity.useScheduler(new ManualFlushScheduler());
-  render(container(), () => {});
+  mount(container(), new Label("hi"));
 
   expect(Reactivity.scheduler).toBeInstanceOf(MicrotaskScheduler);
 });
 
-test("rendering twice keeps the scheduler the first render installed", () => {
-  render(container(), () => {});
+test("mounting twice keeps the scheduler installed on first mount", () => {
+  mount(container(), new Label("one"));
 
   const installed = Reactivity.scheduler;
 
-  render(container(), () => {});
+  mount(container(), new Label("two"));
 
   expect(Reactivity.scheduler).toBe(installed);
 });
 
-test("render keeps a scheduler the host configured", () => {
+test("mount keeps a scheduler configured by the host", () => {
   const hostScheduler: IFlushScheduler = {
     schedule(flush: () => void): void {
       queueMicrotask(flush);
@@ -67,47 +74,49 @@ test("render keeps a scheduler the host configured", () => {
   };
 
   Reactivity.useScheduler(hostScheduler);
-  render(container(), () => {});
+  mount(container(), new Label("hi"));
 
   expect(Reactivity.scheduler).toBe(hostScheduler);
 });
 
-test("disposing the view removes its nodes and stops its bindings", async () => {
+test("disposing the mount removes its nodes and stops reactive bindings", async () => {
   const target = container();
   const label = Reactivity.signal("a");
-  const view = render(target, () => p(() => View.text(() => label.value)));
-  const paragraph = findTag(target, "p");
+  const handle = mount(target, new Label().bindTextSource(label));
+  const span = findTag(target, "span");
 
-  view.dispose();
+  handle.dispose();
 
   expect(printChildren(target)).toBe("");
 
   label.value = "b";
   await flushMicrotasks();
 
-  expect(paragraph.textContent).toBe("a");
+  expect(span.textContent).toBe("a");
 });
 
-test("For keeps its items between comment anchors, moves kept nodes and adds no wrapper", async () => {
+test("For keeps its items between comment anchors, moves kept nodes, and adds no wrapper", async () => {
   const target = container();
   const items = Reactivity.signal(snapshot(["a", "b", "c"]));
 
-  render(target, () =>
-    ul(() =>
-      View.for(
-        () => items.value,
-        (item: string) => li(() => View.text(item)),
+  mount(
+    target,
+    new VStack().children(
+      for_SourceKeyItem<string, string>(
+        items,
+        (item: string) => item,
+        (item: string) => new Label(item),
       ),
     ),
   );
 
-  const list = findTag(target, "ul");
-  const rows = () => elementChildren(list);
+  const stack = findTag(target, "div");
+  const rows = () => elementChildren(stack);
   const [a, b, c] = rows();
 
   expect(rows().map((row) => row.textContent)).toEqual(["a", "b", "c"]);
-  expect(rows().every((row) => row.nodeName === "li")).toBe(true);
-  expect(list.childNodes.some((child) => child.nodeName === "#comment")).toBe(true);
+  expect(rows().every((row) => row.nodeName === "span")).toBe(true);
+  expect(stack.childNodes.some((child) => child.nodeName === "#comment")).toBe(true);
 
   items.value = snapshot(["c", "a"]);
   await flushMicrotasks();
@@ -128,25 +137,27 @@ test("Show swaps its branch before its comment anchor", async () => {
   const target = container();
   const visible = Reactivity.signal(true);
 
-  render(target, () =>
-    p(() =>
-      View.show(
-        () => visible.value,
-        () => span(() => View.text("on")),
-        () => View.text("off"),
+  mount(
+    target,
+    new VStack().children(
+      showSourceThenOtherwise(
+        visible,
+        () => new Label("on"),
+        () => new Button("off"),
       ),
     ),
   );
 
-  const paragraph = findTag(target, "p");
+  const stack = findTag(target, "div");
 
-  expect(paragraph.textContent).toBe("on");
-  expect(findAll(paragraph, (node) => node.nodeName === "#comment")).toHaveLength(1);
+  expect(stack.textContent).toBe("on");
+  expect(findAll(stack, (node) => node.nodeName === "#comment")).toHaveLength(1);
 
   visible.value = false;
   await flushMicrotasks();
 
-  expect(paragraph.textContent).toBe("off");
-  expect(findAll(paragraph, (node) => node.nodeName === "span")).toHaveLength(0);
-  expect(paragraph.childNodes.at(-1)?.nodeName).toBe("#comment");
+  expect(stack.textContent).toBe("off");
+  expect(findAll(stack, (node) => node.nodeName === "span")).toHaveLength(0);
+  expect(findAll(stack, (node) => node.nodeName === "button")).toHaveLength(1);
+  expect(stack.childNodes.at(-1)?.nodeName).toBe("#comment");
 });

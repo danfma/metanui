@@ -1,40 +1,72 @@
-import type { ClassType } from "metano-runtime";
-import { Component, Prop, View } from "metanui-ui/metanui/ui";
-import type { FakeElement } from "../fakes/fake-element.js";
-import { FakeViews } from "../fakes/fake-views.js";
+import { isType } from "metano-runtime";
+import { IReadable$runtimeType, type IReadable } from "metanui-reactive/metanui/reactive";
+import { Component, Label, VStack, type Widget } from "metanui-ui/metanui/ui";
 
-let Card$rt: ClassType<Card> | undefined;
-
-export class Card extends Component<Card> {
-  declare title: Prop<string>;
+export class Card extends Component {
+  declare private _title: string;
+  declare private _titleBinding: (() => string) | null;
+  declare private _children: Widget[];
 
   constructor() {
     super();
-    this.title = Prop.__implicitFromT("");
+    this._title = "";
+    this._titleBinding = null;
+    this._children = [];
   }
 
-  static override get $runtimeType(): ClassType<Card> {
-    return (Card$rt ??= {
-      kind: "class",
-      name: "Card",
-      fullName: "Metanui.Ui.Scenarios.Components.Card",
-      namespace: "Metanui.Ui.Scenarios.Components",
-      ctor: Card,
-      base: () => Component.$runtimeType,
-      interfaces: [],
-      typeParameters: [],
-      isAbstract: false,
-      isValueType: false,
-      create: () => new Card(),
-      test: (v: unknown): v is Card => v instanceof Card,
-    });
+  /** @internal */
+  title(title: string): Card {
+    this._title = title;
+    this._titleBinding = null;
+
+    return this;
   }
 
-  override build(): void {
-    FakeViews.box((card: FakeElement) => {
-      card.text = "card";
-      FakeViews.labelBuild((title: FakeElement) => View.bindWrite(() => title.text = this.title.value));
-      this.content?.();
-    });
+  /** @internal */
+  bindTitleSource(source: IReadable<string>): Card {
+    this._titleBinding = () => source.value;
+
+    return this;
+  }
+
+  /** @internal */
+  bindTitleRead(read: () => string): Card {
+    this._titleBinding = read;
+
+    return this;
+  }
+
+  /** @internal */
+  bindTitle(source: IReadable<string>): Card;
+  /** @internal */
+  bindTitle(read: () => string): Card;
+  bindTitle(...args: unknown[]): Card {
+    if (args.length === 1 && isType(args[0], IReadable$runtimeType)) {
+      return this.bindTitleSource(args[0] as IReadable<string>);
+    }
+
+    if (args.length === 1 && typeof args[0] === "function") {
+      return this.bindTitleRead(args[0] as () => string);
+    }
+
+    throw new Error("No matching overload for bindTitle");
+  }
+
+  /** @internal */
+  children(...children: Widget[]): Card {
+    this._children = children;
+
+    return this;
+  }
+
+  protected override build(): Widget {
+    const label = new Label(this._title);
+    const read = this._titleBinding;
+
+    if (read != null) {
+      label.bindTextRead(read);
+    }
+
+    return new VStack().children(label, ...this._children);
   }
 }

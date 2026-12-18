@@ -1,16 +1,16 @@
 import type { IDisposable } from "metano-runtime";
 import { ManualFlushScheduler, Reactivity } from "metanui-reactive/metanui/reactive";
-import { View } from "metanui-ui/metanui/ui";
-import { DomNodePort } from "./dom-node-port.js";
+import { WidgetApp, type Widget } from "metanui-ui/metanui/ui";
+import { DomWidgetRenderer } from "./dom-widget-renderer.js";
 import { MicrotaskScheduler } from "./microtask-scheduler.js";
 
 export class WebApp {
   private constructor() { }
 
-  static render(build: () => void, container: HTMLElement): IDisposable {
+  static mount(root: Widget, container: HTMLElement): IDisposable {
     WebApp.ensureMicrotaskScheduler();
 
-    return View.render(build, container, new DomNodePort());
+    return WidgetApp.mount(root, container, new DomWidgetRenderer());
   }
 
   static ensureMicrotaskScheduler(): void {

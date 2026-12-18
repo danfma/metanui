@@ -1,14 +1,14 @@
-import type { INodePort } from "../i-node-port.js";
+import type { IWidgetRenderer } from "../i-widget-renderer.js";
 
 export abstract class Region {
-  declare protected readonly port: INodePort;
+  declare protected readonly renderer: IWidgetRenderer;
   declare protected readonly parent: Object;
 
   /** @internal */
   abstract readonly firstNode: Object | null;
 
-  constructor(port: INodePort, parent: Object) {
-    this.port = port;
+  constructor(renderer: IWidgetRenderer, parent: Object) {
+    this.renderer = renderer;
     this.parent = parent;
   }
 

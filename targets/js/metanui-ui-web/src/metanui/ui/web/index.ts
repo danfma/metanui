@@ -1,5 +1,6 @@
-export { DomNodePort } from "./dom-node-port.js";
-export { onClick, onInput } from "./html-events.js";
-export { button, div, h1, h2, h3, input, li, p, section, span, ul } from "./html.js";
+export { DomWidgetRenderer } from "./dom-widget-renderer.js";
+export { HtmlElement } from "./html-element.js";
+export { element, elementStringActionOfHTMLElementOrNull, elementStringActionOfTElement } from "./html.js";
 export { MicrotaskScheduler } from "./microtask-scheduler.js";
 export { WebApp } from "./web-app.js";
+export { attr, bindAttr, bindClass, bindStyle, class_, html, htmlInput, on, style } from "./web-widget-extensions.js";

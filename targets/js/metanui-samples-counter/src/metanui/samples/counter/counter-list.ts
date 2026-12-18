@@ -1,22 +1,29 @@
 import { List, type IReadOnlyList } from "metano-runtime/system/collections";
 import type { ClassType } from "metano-runtime";
 import { linq, where } from "metano-runtime/system/linq";
-import { Reactivity, type Signal } from "metanui-reactive/metanui/reactive";
-import { button, h2, onClick, p, section, span } from "metanui-ui-web/metanui/ui/web";
-import { Component, Prop, View } from "metanui-ui/metanui/ui";
+import { Reactivity, type Computed, type Signal } from "metanui-reactive/metanui/reactive";
+import { Button, Checkbox, Component, Grid, HStack, Label, VStack, alignCenter, bindVisible, column, for_, row, show, type Widget } from "metanui-ui/metanui/ui";
 import { CounterEntry } from "./counter-entry.js";
 import { Counter } from "./counter.js";
+import { class_, html } from "metanui-ui-web/metanui/ui/web";
 
 let CounterList$rt: ClassType<CounterList> | undefined;
 
-export class CounterList extends Component<CounterList> {
+export class CounterList extends Component {
   declare private readonly _entries: Signal<IReadOnlyList<CounterEntry>>;
+  declare private readonly _showSummary: Signal<boolean>;
+  declare private readonly _count: Computed<number>;
   declare private _nextId: number;
 
   constructor() {
     super();
-    this._entries = Reactivity.signal<IReadOnlyList<CounterEntry>>(List.adopt<CounterEntry>([], { fixedSize: true }));
+    this._entries = undefined!;
+    this._showSummary = undefined!;
+    this._count = undefined!;
     this._nextId = 1;
+    this._entries = Reactivity.signal<IReadOnlyList<CounterEntry>>(List.adopt<CounterEntry>([], { fixedSize: true }));
+    this._showSummary = Reactivity.signal(true);
+    this._count = Reactivity.computed(() => this._entries.value.count);
   }
 
   static override get $runtimeType(): ClassType<CounterList> {
@@ -36,6 +43,10 @@ export class CounterList extends Component<CounterList> {
     });
   }
 
+  protected override build(): Widget {
+    return html(class_(new VStack(8), "counter-list"), (el) => el.setAttribute("data-testid", "counter-list")).children(new Label("Counters").fontSize(20).bold(), alignCenter(new HStack(6)).children(new Checkbox("Show summary").bindCheckedSignal(this._showSummary), new Label("Show summary")), html(bindVisible<Grid>(new Grid("Auto, Auto", "Auto, *", 8), this._showSummary), (el) => el.setAttribute("data-testid", "summary-grid")).children(column(row(new Label("Summary:").bold(), 0), 0), column(row(new Label().bindTextSourceFormat<number>(this._count, (n: number) => `In list: ${n}`), 0), 1), column(row(new Label("State:"), 1), 0), column(row(new Label("Keyed items"), 1), 1)), new Button("Add counter").onClick(this.addCounter.bind(this)), show(() => this._entries.value.count === 0, () => new Label("No counters yet"), () => new Label("Counters keep their own state")), for_<CounterEntry, number>(this._entries, (entry: CounterEntry) => entry.id, (entry: CounterEntry) => new Counter(`#${entry.id}`).onRemove(() => this.removeCounter(entry.id))));
+  }
+
   private addCounter(): void {
     const entry = new CounterEntry(this._nextId);
     this._nextId = (this._nextId + 1) | 0;
@@ -44,28 +55,5 @@ export class CounterList extends Component<CounterList> {
 
   private removeCounter(id: number): void {
     this._entries.update((list: IReadOnlyList<CounterEntry>) => List.adopt<CounterEntry>([...linq(list, where((entry: CounterEntry) => entry.id !== id))], { fixedSize: true }));
-  }
-
-  override build(): void {
-    section((section) => {
-      section.className = "counter-list";
-      h2((__node0) => View.textString("Counters"));
-      p((__node1) => View.textFuncOfString(() => `In list: ${this._entries.value.count}`));
-      button((add) => {
-        add.textContent = "Add counter";
-        onClick(add, this.addCounter.bind(this));
-      });
-      View.show(() => this._entries.value.count === 0, () => {
-        span((__node2) => View.textString("No counters yet"));
-      }, () => {
-        span((__node3) => View.textString("Counters keep their own state"));
-      });
-      View.forItemsKeyRender<CounterEntry, number>(() => this._entries.value, (entry: CounterEntry) => entry.id, (entry: CounterEntry) => {
-        Counter.createBuild((__node4: Counter) => {
-          __node4.label = Prop.__implicitFromT(`#${entry.id}`);
-          __node4.onRemove = () => this.removeCounter(entry.id);
-        });
-      });
-    });
   }
 }

@@ -8,6 +8,7 @@
   "dependencies": {
     "metano-runtime": "^5.1.1",
     "metanui-reactive": "workspace:*",
+    "metanui-ui": "workspace:*",
     "metanui-ui-web": "workspace:*"
   }
 }

@@ -1,54 +1,60 @@
-using Metano.Annotations;
 using Metanui.Reactive;
 using Metanui.Ui;
 using Metanui.Ui.Web;
-using static Metanui.Ui.Web.Html;
+using static Metanui.Ui.Flow;
 
 namespace Metanui.Samples.Counter;
 
-/// <summary>One counter: a label, its own count, and a remove button when the parent handles it.</summary>
-/// <remarks><c>Build</c> is generated from <see cref="Render" /> (Metanui.Ui.Generators).</remarks>
-public sealed partial class Counter : Component<Counter>
+/// <summary>One counter row with its own local signal and optional remove callback.</summary>
+public sealed class Counter(string label = "") : Component
 {
-    public Prop<string> Label { get; set; } = "";
+    private string _label = label;
+    private Func<string>? _labelBinding;
+    private Action? _onRemove;
 
-    /// <summary>Read once when the counter is built: without it, the counter has no remove button.</summary>
-    public Action? OnRemove { get; set; }
+    public Counter Label(string label)
+    {
+        _label = label;
+        _labelBinding = null;
 
-    [Ignore] // Metano #856: until Ignore is inherited from Component.Render.
-    protected override void Render()
+        return this;
+    }
+
+    public Counter BindLabel(IReadable<string> source)
+    {
+        _labelBinding = () => source.Value;
+
+        return this;
+    }
+
+    public Counter BindLabel(Func<string> read)
+    {
+        _labelBinding = read;
+
+        return this;
+    }
+
+    public Counter OnRemove(Action handler)
+    {
+        _onRemove = handler;
+
+        return this;
+    }
+
+    protected override Widget Build()
     {
         var count = Reactivity.Signal(0);
-        // Metano #849: `OnRemove is { } onRemove` on a delegate reports MS0045.
-        var onRemove = OnRemove;
 
-        Div(row =>
-        {
-            row.ClassName = "counter";
-            // Reads Label.Value and count.Value, so the generator binds the text: it follows both.
-            Span($"{Label.Value}: {count.Value}");
-
-            Button(minus =>
-            {
-                minus.TextContent = "-1";
-                minus.OnClick(() => count.Update(c => c - 1));
-            });
-
-            Button(plus =>
-            {
-                plus.TextContent = "+1";
-                plus.OnClick(() => count.Update(c => c + 1));
-            });
-
-            // No reactive read in the condition, so it stays a plain if, decided once at build time.
-            if (onRemove is not null)
-            {
-                Button(remove =>
-                {
-                    remove.TextContent = "remove";
-                    remove.OnClick(onRemove);
-                });
-            }
-        });
+        return new HStack(spacing: 8)
+            .AlignCenter()
+            .Class("counter")
+            .Children(
+                new Label().BindText(() => $"{ReadLabel()}: {count.Value}"),
+                new Button("-1").OnClick(() => count.Update(c => c - 1)),
+                new Button("+1").OnClick(() => count.Update(c => c + 1)),
+                _onRemove is not null ? new Button("remove").OnClick(_onRemove) : Empty()
+            );
     }
+
+    private string ReadLabel() => _labelBinding is not null ? _labelBinding() : _label;
 }

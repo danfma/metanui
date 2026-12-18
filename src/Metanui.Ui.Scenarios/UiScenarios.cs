@@ -1,20 +1,27 @@
 using Metanui.Reactive.Scenarios;
 using Metanui.Ui.Scenarios.Fakes;
-using Metanui.Ui.Scenarios.PortContract;
+using Metanui.Ui.Scenarios.RendererContract;
 
 namespace Metanui.Ui.Scenarios;
 
-/// <summary>Every scenario of the UI layer, run with the reactive core's scenario runner.</summary>
+/// <summary>
+/// Every platform-neutral UI scenario: widgets, bindings, components, control flow, mounting,
+/// plus the renderer contract checked against the fake renderer.
+/// </summary>
 public static class UiScenarios
 {
     public static Scenario[] All { get; } =
     [
-        .. BuildingScenarios.All,
+        .. WidgetScenarios.All,
         .. BindingScenarios.All,
         .. ComponentScenarios.All,
         .. ForScenarios.All,
         .. ShowScenarios.All,
-        .. RenderScenarios.All,
-        .. PortContractScenarios.For("fake", () => new FakePort(), new FakePortProbe()),
+        .. MountScenarios.All,
+        .. RendererContractScenarios.For(
+            "fake",
+            () => new FakeWidgetRenderer(),
+            new FakeWidgetRendererProbe()
+        ),
     ];
 }

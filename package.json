@@ -6,7 +6,6 @@
     "tests/js/*",
     "bench/*",
     "samples/counter-web",
-    "spikes/builders-web",
     "spikes/counter-web"
   ]
 }

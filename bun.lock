@@ -20,24 +20,21 @@
         "metanui-reactive": "workspace:*",
       },
     },
-    "samples/counter-web": {
-      "name": "metanui-samples-counter-web",
+    "bench/ui-mount": {
+      "name": "metanui-ui-mount-bench",
       "dependencies": {
-        "metanui-samples-counter": "workspace:*",
-      },
-    },
-    "spikes/builders-web": {
-      "name": "metanui-builders-web",
-      "dependencies": {
-        "metanui-spike-builders": "workspace:*",
-      },
-      "devDependencies": {
         "metano-runtime": "^5.1.1",
         "metanui-fake-dom": "workspace:*",
         "metanui-reactive": "workspace:*",
         "metanui-samples-counter": "workspace:*",
         "metanui-ui": "workspace:*",
         "metanui-ui-web": "workspace:*",
+      },
+    },
+    "samples/counter-web": {
+      "name": "metanui-samples-counter-web",
+      "dependencies": {
+        "metanui-samples-counter": "workspace:*",
       },
     },
     "spikes/counter-web": {
@@ -72,16 +69,6 @@
         "metanui-reactive": "^1.0.0",
         "metanui-ui": "^1.0.0",
         "metanui-ui-web": "^1.0.0",
-      },
-      "peerDependencies": {
-        "metano-runtime": "^5.1.1",
-      },
-    },
-    "targets/js/metanui-spike-builders": {
-      "name": "metanui-spike-builders",
-      "version": "1.0.0",
-      "dependencies": {
-        "metanui-reactive": "^1.0.0",
       },
       "peerDependencies": {
         "metano-runtime": "^5.1.1",
@@ -143,6 +130,7 @@
       "dependencies": {
         "metano-runtime": "^5.1.1",
         "metanui-reactive": "workspace:*",
+        "metanui-ui": "workspace:*",
         "metanui-ui-web": "workspace:*",
       },
     },
@@ -203,8 +191,6 @@
 
     "metanui-bench-reactivity": ["metanui-bench-reactivity@workspace:bench/reactivity"],
 
-    "metanui-builders-web": ["metanui-builders-web@workspace:spikes/builders-web"],
-
     "metanui-counter-web-tests": ["metanui-counter-web-tests@workspace:tests/js/counter-web"],
 
     "metanui-fake-dom": ["metanui-fake-dom@workspace:tests/js/fake-dom"],
@@ -219,8 +205,6 @@
 
     "metanui-samples-counter-web": ["metanui-samples-counter-web@workspace:samples/counter-web"],
 
-    "metanui-spike-builders": ["metanui-spike-builders@workspace:targets/js/metanui-spike-builders"],
-
     "metanui-spike-counter": ["metanui-spike-counter@workspace:targets/js/metanui-spike-counter"],
 
     "metanui-spike-counter-web": ["metanui-spike-counter-web@workspace:spikes/counter-web"],
@@ -228,6 +212,8 @@
     "metanui-test-support": ["metanui-test-support@workspace:tests/js/test-support"],
 
     "metanui-ui": ["metanui-ui@workspace:targets/js/metanui-ui"],
+
+    "metanui-ui-mount-bench": ["metanui-ui-mount-bench@workspace:bench/ui-mount"],
 
     "metanui-ui-scenarios": ["metanui-ui-scenarios@workspace:targets/js/metanui-ui-scenarios"],
 

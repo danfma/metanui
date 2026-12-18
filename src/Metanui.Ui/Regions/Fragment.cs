@@ -1,15 +1,8 @@
 namespace Metanui.Ui.Regions;
 
-/// <summary>
-/// The top-level nodes and nested regions one build inserted, in order, optionally closed by an
-/// end anchor.
-/// </summary>
-/// <remarks>
-/// On disposal (<see cref="Remove" />, registered as a cleanup of the owner it was built under) a
-/// fragment removes only its own nodes: each nested region is disposed with its own owner, which
-/// is a child of that owner, and removes its nodes itself.
-/// </remarks>
-internal class Fragment(INodePort port, object parent, object? end) : Region(port, parent)
+/// <summary>Records the top-level nodes and nested regions mounted in a scope so they can move or be removed together.</summary>
+internal class Fragment(IWidgetRenderer renderer, object parent, object? end)
+    : Region(renderer, parent)
 {
     private readonly List<object> _parts = [];
 
@@ -17,7 +10,6 @@ internal class Fragment(INodePort port, object parent, object? end) : Region(por
 
     internal override object? FirstNode => _parts.Count == 0 ? end : FirstNodeOf(_parts[0]);
 
-    /// <summary>Records a node or a nested region, after the ones recorded before.</summary>
     internal void Add(object part) => _parts.Add(part);
 
     internal override void MoveBefore(object? anchor)
@@ -30,30 +22,29 @@ internal class Fragment(INodePort port, object parent, object? end) : Region(por
             }
             else
             {
-                Port.Insert(Parent, part, anchor);
+                Renderer.Insert(Parent, part, anchor);
             }
         }
 
         if (end is not null)
         {
-            Port.Insert(Parent, end, anchor);
+            Renderer.Insert(Parent, end, anchor);
         }
     }
 
-    /// <summary>Removes the fragment's own nodes and its end anchor.</summary>
     internal void Remove()
     {
         foreach (var part in _parts)
         {
             if (part is not Region)
             {
-                Port.Remove(Parent, part);
+                Renderer.Remove(Parent, part);
             }
         }
 
         if (end is not null)
         {
-            Port.Remove(Parent, end);
+            Renderer.Remove(Parent, end);
         }
     }
 

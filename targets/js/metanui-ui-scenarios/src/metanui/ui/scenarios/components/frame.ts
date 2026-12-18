@@ -1,34 +1,21 @@
-import type { ClassType } from "metano-runtime";
-import { Component } from "metanui-ui/metanui/ui";
-import { FakeViews } from "../fakes/fake-views.js";
+import { Component, Label, empty, group, type Widget } from "metanui-ui/metanui/ui";
 
-let Frame$rt: ClassType<Frame> | undefined;
+export class Frame extends Component {
+  declare private _content: Widget;
 
-export class Frame extends Component<Frame> {
   constructor() {
     super();
+    this._content = empty();
   }
 
-  static override get $runtimeType(): ClassType<Frame> {
-    return (Frame$rt ??= {
-      kind: "class",
-      name: "Frame",
-      fullName: "Metanui.Ui.Scenarios.Components.Frame",
-      namespace: "Metanui.Ui.Scenarios.Components",
-      ctor: Frame,
-      base: () => Component.$runtimeType,
-      interfaces: [],
-      typeParameters: [],
-      isAbstract: false,
-      isValueType: false,
-      create: () => new Frame(),
-      test: (v: unknown): v is Frame => v instanceof Frame,
-    });
+  /** @internal */
+  content(content: Widget): Frame {
+    this._content = content;
+
+    return this;
   }
 
-  override build(): void {
-    FakeViews.labelText("before");
-    this.content?.();
-    FakeViews.labelText("after");
+  protected override build(): Widget {
+    return group(new Label("before"), this._content, new Label("after"));
   }
 }

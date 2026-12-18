@@ -2,36 +2,30 @@ using Metanui.Reactive;
 using Metanui.Reactive.Scenarios;
 using Metanui.Ui.Scenarios.Components;
 using Metanui.Ui.Scenarios.Fakes;
-using static Metanui.Ui.Scenarios.Fakes.FakeViews;
-using static Metanui.Ui.View;
+using static Metanui.Ui.Flow;
 
 namespace Metanui.Ui.Scenarios;
 
-/// <summary>Scenarios for components: props, content and the props lambda's rules.</summary>
+/// <summary>Scenarios for custom components: static/live props, child composition, and control flow.</summary>
 public static class ComponentScenarios
 {
     public static Scenario[] All { get; } =
     [
         new Scenario(
-            "a prop takes a static value or a live reader",
-            APropTakesAStaticValueOrALiveReader
-        ),
-        new Scenario("a bind in the props lambda throws", ABindInThePropsLambdaThrows),
-        new Scenario(
-            "content lands inside the component's element",
-            ContentLandsInsideTheComponentsElement
+            "a component takes a static value or a live reader",
+            AComponentTakesAStaticValueOrALiveReader
         ),
         new Scenario(
-            "content of a component without an element lands between its siblings",
-            ContentOfAComponentWithoutAnElementLandsBetweenItsSiblings
+            "content lands inside the component's root element",
+            ContentLandsInsideTheComponentsRootElement
         ),
         new Scenario(
-            "an element created in the props lambda throws",
-            AnElementCreatedInThePropsLambdaThrows
+            "content of a wrapper-less component lands between its siblings",
+            ContentOfAWrapperLessComponentLandsBetweenItsSiblings
         ),
         new Scenario(
-            "a prop assigned inside a For item and a Show branch works",
-            APropAssignedInsideAForItemAndAShowBranchWorks
+            "a component constructed inside a For item and a Show branch works",
+            AComponentConstructedInsideAForItemAndAShowBranchWorks
         ),
         new Scenario(
             "a live prop in a Show branch is bound again when the branch comes back",
@@ -39,23 +33,21 @@ public static class ComponentScenarios
         ),
     ];
 
-    /// <summary>
-    /// A static prop reaches <c>Build</c> at once, with no flush; a live prop is read by the
-    /// binding in <c>Build</c>, so it follows its source.
-    /// </summary>
-    private static void APropTakesAStaticValueOrALiveReader(IExpect expect)
+    private static void AComponentTakesAStaticValueOrALiveReader(IExpect expect)
     {
         var host = new FakeHost();
         var name = Reactivity.Signal("Ada");
 
-        host.Render(() =>
-        {
-            Card.Create(card => card.Title = "Static");
-            Card.Create(card => card.Title = Live(() => name.Value));
-        });
+        host.Mount(
+            Group(
+                new Card().Title("Static"),
+                new Card().BindTitle(name),
+                new Card().BindTitle(() => name.Value + "!")
+            )
+        );
 
         expect.Equal(
-            "box\"card\"(label\"Static\") box\"card\"(label\"Ada\")",
+            "vstack(label\"Static\") vstack(label\"Ada\") vstack(label\"Ada!\")",
             host.Print(),
             "before any flush"
         );
@@ -64,78 +56,28 @@ public static class ComponentScenarios
         Reactivity.Flush();
 
         expect.Equal(
-            "box\"card\"(label\"Static\") box\"card\"(label\"Grace\")",
+            "vstack(label\"Static\") vstack(label\"Grace\") vstack(label\"Grace!\")",
             host.Print(),
             "after the change"
         );
     }
 
-    /// <summary>
-    /// <c>Build</c> reads the props once, right after the props lambda, so a binding there would be
-    /// lost silently, whether it targets a <see cref="Prop{T}" /> or a plain property; it throws.
-    /// </summary>
-    private static void ABindInThePropsLambdaThrows(IExpect expect)
+    private static void ContentLandsInsideTheComponentsRootElement(IExpect expect)
     {
         var host = new FakeHost();
-        var name = Reactivity.Signal("Ada");
-        var start = Reactivity.Signal(5);
-        Exception? propError = null;
-        Exception? plainError = null;
 
-        host.Render(() =>
-        {
-            propError = ScenarioRunner.Catch(() =>
-                Card.Create(card => Bind(() => card.Title = name.Value))
-            );
+        host.Mount(new Card().Title("T").Children(new Label("one"), new Label("two")));
 
-            plainError = ScenarioRunner.Catch(() =>
-                Counter.Create(counter => Bind(() => start.Value, value => counter.Start = value))
-            );
-
-            Label("next");
-        });
-
-        expect.Equal(ExpectedUiMessages.BindingInPropsLambda, propError?.Message, "prop");
-        expect.Equal(
-            ExpectedUiMessages.BindingInPropsLambda,
-            plainError?.Message,
-            "plain property"
-        );
-        expect.Equal("label\"next\"", host.Print(), "the scope is restored");
+        expect.Equal("vstack(label\"T\" label\"one\" label\"two\")", host.Print(), "tree");
     }
 
-    private static void ContentLandsInsideTheComponentsElement(IExpect expect)
+    private static void ContentOfAWrapperLessComponentLandsBetweenItsSiblings(IExpect expect)
     {
         var host = new FakeHost();
 
-        host.Render(() =>
-            Card.Create(card =>
-            {
-                card.Title = "T";
-
-                card.Content = () =>
-                {
-                    Label("one");
-                    Label("two");
-                };
-            })
+        host.Mount(
+            Group(new Label("first"), new Frame().Content(new Label("inside")), new Label("last"))
         );
-
-        Reactivity.Flush();
-
-        expect.Equal("box\"card\"(label\"T\" label\"one\" label\"two\")", host.Print(), "tree");
-    }
-
-    private static void ContentOfAComponentWithoutAnElementLandsBetweenItsSiblings(IExpect expect)
-    {
-        var host = new FakeHost();
-
-        host.Render(() =>
-        {
-            Label("first");
-            Frame.Create(frame => frame.Content = () => Label("inside"));
-            Label("last");
-        });
 
         expect.Equal(
             "label\"first\" label\"before\" label\"inside\" label\"after\" label\"last\"",
@@ -146,56 +88,31 @@ public static class ComponentScenarios
         expect.Equal(5, host.Container.ChildCount, "no extra node");
     }
 
-    private static void AnElementCreatedInThePropsLambdaThrows(IExpect expect)
-    {
-        var host = new FakeHost();
-        Exception? error = null;
-
-        host.Render(() =>
-        {
-            error = ScenarioRunner.Catch(() => Card.Create(card => Label("child")));
-            Label("next");
-        });
-
-        expect.Equal(ExpectedUiMessages.ChildrenGoInContent, error?.Message, "error");
-        expect.Equal("label\"next\"", host.Print(), "the scope is restored");
-    }
-
-    /// <summary>
-    /// A <c>For</c> item and a <c>Show</c> branch render inside a computation, where a signal write
-    /// throws (spec 0001); assigning a <see cref="Prop{T}" /> writes no signal, so it works there,
-    /// static or live.
-    /// </summary>
-    private static void APropAssignedInsideAForItemAndAShowBranchWorks(IExpect expect)
+    private static void AComponentConstructedInsideAForItemAndAShowBranchWorks(IExpect expect)
     {
         var host = new FakeHost();
         var items = Reactivity.Signal<IReadOnlyList<string>>(["a"]);
         var suffix = Reactivity.Signal("!");
 
-        host.Render(() =>
-        {
-            For(
-                () => items.Value,
-                item =>
-                {
-                    Card.Create(card => card.Title = item);
-                    Card.Create(card => card.Title = Live(() => item + suffix.Value));
-                }
-            );
-
-            Show(
-                () => true,
-                () =>
-                {
-                    Card.Create(card => card.Title = "shown");
-                    Card.Create(card => card.Title = Live(() => "shown" + suffix.Value));
-                }
-            );
-        });
+        host.Mount(
+            Group(
+                For(items, item =>
+                    Group(new Card().Title(item), new Card().BindTitle(() => item + suffix.Value))
+                ),
+                Show(
+                    () => true,
+                    () =>
+                        Group(
+                            new Card().Title("shown"),
+                            new Card().BindTitle(() => "shown" + suffix.Value)
+                        )
+                )
+            )
+        );
 
         expect.Equal(
-            "box\"card\"(label\"a\") box\"card\"(label\"a!\") "
-                + "box\"card\"(label\"shown\") box\"card\"(label\"shown!\")",
+            "vstack(label\"a\") vstack(label\"a!\") "
+                + "vstack(label\"shown\") vstack(label\"shown!\")",
             host.Print(),
             "initial"
         );
@@ -204,8 +121,8 @@ public static class ComponentScenarios
         Reactivity.Flush();
 
         expect.Equal(
-            "box\"card\"(label\"a\") box\"card\"(label\"a?\") "
-                + "box\"card\"(label\"shown\") box\"card\"(label\"shown?\")",
+            "vstack(label\"a\") vstack(label\"a?\") "
+                + "vstack(label\"shown\") vstack(label\"shown?\")",
             host.Print(),
             "after the change"
         );
@@ -217,11 +134,9 @@ public static class ComponentScenarios
         var on = Reactivity.Signal(true);
         var name = Reactivity.Signal("Ada");
 
-        host.Render(() =>
-            Show(() => on.Value, () => Card.Create(card => card.Title = Live(() => name.Value)))
-        );
+        host.Mount(Show(on, () => new Card().BindTitle(name)));
 
-        expect.Equal("box\"card\"(label\"Ada\")", host.Print(), "on");
+        expect.Equal("vstack(label\"Ada\")", host.Print(), "on");
 
         on.Value = false;
         Reactivity.Flush();
@@ -233,11 +148,11 @@ public static class ComponentScenarios
         on.Value = true;
         Reactivity.Flush();
 
-        expect.Equal("box\"card\"(label\"Grace\")", host.Print(), "on again");
+        expect.Equal("vstack(label\"Grace\")", host.Print(), "on again");
 
         name.Value = "Ada";
         Reactivity.Flush();
 
-        expect.Equal("box\"card\"(label\"Ada\")", host.Print(), "re-bound");
+        expect.Equal("vstack(label\"Ada\")", host.Print(), "re-bound");
     }
 }

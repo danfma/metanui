@@ -1,5 +1,7 @@
 # Spike: MewUI/Flutter-like Widget Builders (`spike/widget-builders`, 2026-12-17)
 
+> **Graduated to `Metanui.Ui` v2 & `Metanui.Ui.Web` v2:** The prototype evaluated here has been promoted into [`src/Metanui.Ui`](../src/Metanui.Ui/), [`src/Metanui.Ui.Web`](../src/Metanui.Ui.Web/), and [`bench/ui-mount/`](../bench/ui-mount/), replacing legacy HTML-DSL v1 and `Metanui.Ui.Generators`. The numbers below preserve the original pre-optimization spike vs. DSL v1 comparison.
+
 ## Goal
 
 Validate replacing the HTML-centric `Render()` + Roslyn source-generator DSL with **deferred, mount-once widget builders** using MewUI instantiation syntax (`new VStack(spacing: 8).Padding(16).Children(...)`), reactive bindings over `IReadable<out T>` / `Signal<T>` / `Func<T>`, and **Web HTML escape hatches** via `HtmlElement`, `Html.Element(...)`, and `WebWidgetExtensions` (`.Html(...)`, `.HtmlInput(...)`, `.Attr(...)`, `.Style(...)`, `.Class(...)`, `.On(...)`).

@@ -1,16 +1,16 @@
 import type { ClassType, IDisposable } from "metano-runtime";
-import { View } from "metanui-ui/metanui/ui";
+import { WidgetApp, type Widget } from "metanui-ui/metanui/ui";
 import { FakeElement } from "./fake-element.js";
-import { FakePort } from "./fake-port.js";
+import { FakeWidgetRenderer } from "./fake-widget-renderer.js";
 
 let FakeHost$rt: ClassType<FakeHost> | undefined;
 
 export class FakeHost {
-  declare readonly port: FakePort;
+  declare readonly renderer: FakeWidgetRenderer;
   declare readonly container: FakeElement;
 
   constructor() {
-    this.port = new FakePort();
+    this.renderer = new FakeWidgetRenderer();
     this.container = new FakeElement("root");
   }
 
@@ -30,8 +30,8 @@ export class FakeHost {
     });
   }
 
-  render(build: () => void): IDisposable {
-    return View.render(build, this.container, this.port);
+  mount(root: Widget): IDisposable {
+    return WidgetApp.mount(root, this.container, this.renderer);
   }
 
   print(): string {

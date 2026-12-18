@@ -1,27 +1,31 @@
 using Metanui.Reactive;
 using Metanui.Reactive.Scenarios;
+using Metanui.Ui.Scenarios.Components;
 using Metanui.Ui.Scenarios.Fakes;
-using static Metanui.Ui.Scenarios.Fakes.FakeViews;
-using static Metanui.Ui.View;
+using static Metanui.Ui.Flow;
 
 namespace Metanui.Ui.Scenarios;
 
-/// <summary>Scenarios for <c>Show</c>: one branch at a time, disposed when hidden.</summary>
+/// <summary>Scenarios for <see cref="Flow.Show" />: one branch at a time, disposed when hidden.</summary>
 public static class ShowScenarios
 {
     public static Scenario[] All { get; } =
     [
         new Scenario(
-            "show renders the active branch and disposes the hidden one",
-            ShowRendersTheActiveBranchAndDisposesTheHiddenOne
+            "show mounts the active branch and disposes the hidden one",
+            ShowMountsTheActiveBranchAndDisposesTheHiddenOne
         ),
         new Scenario(
             "show keeps its branch while the condition result is unchanged",
             ShowKeepsItsBranchWhileTheConditionResultIsUnchanged
         ),
         new Scenario(
-            "show without otherwise renders nothing when false",
-            ShowWithoutOtherwiseRendersNothingWhenFalse
+            "show without otherwise mounts nothing when false",
+            ShowWithoutOtherwiseMountsNothingWhenFalse
+        ),
+        new Scenario(
+            "show accepts an IReadable<bool> source directly",
+            ShowAcceptsAReadableSourceDirectly
         ),
         new Scenario(
             "a branch that throws inside a boundary moves and hides with its region",
@@ -29,29 +33,29 @@ public static class ShowScenarios
         ),
     ];
 
-    private static void ShowRendersTheActiveBranchAndDisposesTheHiddenOne(IExpect expect)
+    private static void ShowMountsTheActiveBranchAndDisposesTheHiddenOne(IExpect expect)
     {
         var host = new FakeHost();
         var on = Reactivity.Signal(true);
         var count = Reactivity.Signal(0);
         var disposals = 0;
 
-        host.Render(() =>
-        {
-            Label("before");
-
-            Show(
-                () => on.Value,
-                () =>
-                {
-                    Reactivity.OnCleanup(() => disposals++);
-                    Label(label => Bind(() => label.Text = $"on {count.Value}"));
-                },
-                () => Label("off")
-            );
-
-            Label("after");
-        });
+        host.Mount(
+            Group(
+                new Label("before"),
+                Show(
+                    on,
+                    () =>
+                        new ActionWidget(context =>
+                        {
+                            Reactivity.OnCleanup(() => disposals++);
+                            new Label().BindText(() => $"on {count.Value}").Mount(context);
+                        }),
+                    () => new Label("off")
+                ),
+                new Label("after")
+            )
+        );
 
         expect.Equal("label\"before\" label\"on 0\" label\"after\"", host.Print(), "on");
 
@@ -73,23 +77,55 @@ public static class ShowScenarios
     {
         var host = new FakeHost();
         var count = Reactivity.Signal(1);
-        var renders = 0;
+        var mounts = 0;
 
-        host.Render(() =>
+        host.Mount(
             Show(
                 () => count.Value > 0,
                 () =>
-                {
-                    renders++;
-                    Label("positive");
-                }
+                    new ActionWidget(context =>
+                    {
+                        mounts++;
+                        new Label("positive").Mount(context);
+                    })
             )
         );
 
         count.Value = 2;
         Reactivity.Flush();
 
-        expect.Equal(1, renders, "an unchanged condition keeps the branch");
+        expect.Equal(1, mounts, "an unchanged condition keeps the branch");
+    }
+
+    private static void ShowWithoutOtherwiseMountsNothingWhenFalse(IExpect expect)
+    {
+        var host = new FakeHost();
+        var on = Reactivity.Signal(false);
+
+        host.Mount(Show(() => on.Value, () => new Label("on")));
+
+        expect.Equal("", host.Print(), "off");
+
+        on.Value = true;
+        Reactivity.Flush();
+
+        expect.Equal("label\"on\"", host.Print(), "on");
+    }
+
+    private static void ShowAcceptsAReadableSourceDirectly(IExpect expect)
+    {
+        var host = new FakeHost();
+        var count = Reactivity.Signal(0);
+        var nonZero = Reactivity.Computed(() => count.Value != 0);
+
+        host.Mount(Show(nonZero, () => new Label("active"), () => new Label("zero")));
+
+        expect.Equal("label\"zero\"", host.Print(), "initial");
+
+        count.Value = 3;
+        Reactivity.Flush();
+
+        expect.Equal("label\"active\"", host.Print(), "updated via IReadable<bool>");
     }
 
     /// <summary>
@@ -105,14 +141,22 @@ public static class ShowScenarios
 
         Reactivity.ErrorBoundary(
             () =>
-                host.Render(() =>
-                    For(
-                        () => items.Value,
-                        item =>
-                        {
-                            Label(item);
-                            Show(() => on.Value, () => ShowMarked(item));
-                        }
+                host.Mount(
+                    For(items, item =>
+                        Group(
+                            new Label(item),
+                            Show(on, () =>
+                                new ActionWidget(context =>
+                                {
+                                    new Label($"{item}!").Mount(context);
+
+                                    if (item == "a")
+                                    {
+                                        throw new InvalidOperationException("boom");
+                                    }
+                                })
+                            )
+                        )
                     )
                 ),
             error => errors.Add(error.Message)
@@ -136,30 +180,5 @@ public static class ShowScenarios
         Reactivity.Flush();
 
         expect.Equal("label\"b\" label\"a\"", host.Print(), "both branches hidden");
-    }
-
-    private static void ShowMarked(string item)
-    {
-        Label($"{item}!");
-
-        if (item == "a")
-        {
-            throw new InvalidOperationException("boom");
-        }
-    }
-
-    private static void ShowWithoutOtherwiseRendersNothingWhenFalse(IExpect expect)
-    {
-        var host = new FakeHost();
-        var on = Reactivity.Signal(false);
-
-        host.Render(() => Show(() => on.Value, () => Label("on")));
-
-        expect.Equal("", host.Print(), "off");
-
-        on.Value = true;
-        Reactivity.Flush();
-
-        expect.Equal("label\"on\"", host.Print(), "on");
     }
 }

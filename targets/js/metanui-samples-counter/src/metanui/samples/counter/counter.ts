@@ -1,18 +1,20 @@
-import type { ClassType } from "metano-runtime";
-import { Reactivity } from "metanui-reactive/metanui/reactive";
-import { button, div, onClick, span } from "metanui-ui-web/metanui/ui/web";
-import { Component, Prop, View } from "metanui-ui/metanui/ui";
+import { isType, type ClassType } from "metano-runtime";
+import { IReadable$runtimeType, Reactivity, type IReadable } from "metanui-reactive/metanui/reactive";
+import { Button, Component, HStack, Label, alignCenter, empty, type Widget } from "metanui-ui/metanui/ui";
+import { class_ } from "metanui-ui-web/metanui/ui/web";
 
 let Counter$rt: ClassType<Counter> | undefined;
 
-export class Counter extends Component<Counter> {
-  declare label: Prop<string>;
-  declare onRemove: (() => void) | null;
+export class Counter extends Component {
+  declare private _label: string;
+  declare private _labelBinding: (() => string) | null;
+  declare private _onRemove: (() => void) | null;
 
-  constructor() {
+  constructor(label: string = "") {
     super();
-    this.label = Prop.__implicitFromT("");
-    this.onRemove = null;
+    this._label = label;
+    this._labelBinding = null;
+    this._onRemove = null;
   }
 
   static override get $runtimeType(): ClassType<Counter> {
@@ -27,32 +29,56 @@ export class Counter extends Component<Counter> {
       typeParameters: [],
       isAbstract: false,
       isValueType: false,
-      create: () => new Counter(),
       test: (v: unknown): v is Counter => v instanceof Counter,
     });
   }
 
-  override build(): void {
-    const count = Reactivity.signal(0);
-    const onRemove = this.onRemove;
-    div((row) => {
-      row.className = "counter";
-      span((__node0) => View.textFuncOfString(() => `${this.label.value}: ${count.value}`));
-      button((minus) => {
-        minus.textContent = "-1";
-        onClick(minus, () => count.update((c: number) => (c - 1) | 0));
-      });
-      button((plus) => {
-        plus.textContent = "+1";
-        onClick(plus, () => count.update((c: number) => (c + 1) | 0));
-      });
+  label(label: string): Counter {
+    this._label = label;
+    this._labelBinding = null;
 
-      if (onRemove != null) {
-        button((remove) => {
-          remove.textContent = "remove";
-          onClick(remove, onRemove);
-        });
-      }
-    });
+    return this;
+  }
+
+  bindLabelSource(source: IReadable<string>): Counter {
+    this._labelBinding = () => source.value;
+
+    return this;
+  }
+
+  bindLabelRead(read: () => string): Counter {
+    this._labelBinding = read;
+
+    return this;
+  }
+
+  bindLabel(source: IReadable<string>): Counter;
+  bindLabel(read: () => string): Counter;
+  bindLabel(...args: unknown[]): Counter {
+    if (args.length === 1 && isType(args[0], IReadable$runtimeType)) {
+      return this.bindLabelSource(args[0] as IReadable<string>);
+    }
+
+    if (args.length === 1 && typeof args[0] === "function") {
+      return this.bindLabelRead(args[0] as () => string);
+    }
+
+    throw new Error("No matching overload for bindLabel");
+  }
+
+  onRemove(handler: () => void): Counter {
+    this._onRemove = handler;
+
+    return this;
+  }
+
+  protected override build(): Widget {
+    const count = Reactivity.signal(0);
+
+    return class_(alignCenter(new HStack(8)), "counter").children(new Label().bindTextRead(() => `${this.readLabel()}: ${count.value}`), new Button("-1").onClick(() => count.update((c: number) => (c - 1) | 0)), new Button("+1").onClick(() => count.update((c: number) => (c + 1) | 0)), this._onRemove != null ? new Button("remove").onClick(this._onRemove!) : empty());
+  }
+
+  private readLabel(): string {
+    return this._labelBinding != null ? this._labelBinding() : this._label;
   }
 }

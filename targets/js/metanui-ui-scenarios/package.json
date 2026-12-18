@@ -5,11 +5,6 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./metanui/ui/scenarios/components": {
-      "bun": "./src/metanui/ui/scenarios/components/index.ts",
-      "types": "./dist/metanui/ui/scenarios/components/index.d.ts",
-      "import": "./dist/metanui/ui/scenarios/components/index.js"
-    },
     "./metanui/ui/scenarios/fakes": {
       "bun": "./src/metanui/ui/scenarios/fakes/index.ts",
       "types": "./dist/metanui/ui/scenarios/fakes/index.d.ts",
@@ -20,10 +15,10 @@
       "types": "./dist/metanui/ui/scenarios/index.d.ts",
       "import": "./dist/metanui/ui/scenarios/index.js"
     },
-    "./metanui/ui/scenarios/port-contract": {
-      "bun": "./src/metanui/ui/scenarios/port-contract/index.ts",
-      "types": "./dist/metanui/ui/scenarios/port-contract/index.d.ts",
-      "import": "./dist/metanui/ui/scenarios/port-contract/index.js"
+    "./metanui/ui/scenarios/renderer-contract": {
+      "bun": "./src/metanui/ui/scenarios/renderer-contract/index.ts",
+      "types": "./dist/metanui/ui/scenarios/renderer-contract/index.d.ts",
+      "import": "./dist/metanui/ui/scenarios/renderer-contract/index.js"
     }
   },
   "dependencies": {

@@ -1,8 +1,43 @@
 # Handoff — Metanui
 
-**Archived as an evaluation, 2026-12-01.** Metanui was a proving ground for Metano and is not continued; the reasons and results are in the [README](../README.md). The rest of this file is the state at that point, kept for whoever resumes it.
+## Status (2026-12-18): `Metanui.Ui` v2 & `Metanui.Ui.Web` v2 promoted on `feat/ui-v2-builders`, Metano 5.1.1
 
-## Status (2026-11-27): reactive core and DSL v1 delivered on `main`, Metano 4.1.0
+MewUI/Flutter-style deferred widget builders have graduated from the builders spike into the production
+UI packages, retiring legacy HTML-DSL v1 (`INodePort`, `View`, `Prop<T>`) and the entire Roslyn source
+generator stack (`src/Metanui.Ui.Generators`, `tests/Metanui.Ui.Generators.Tests`).
+
+### Current architecture & packages
+
+- `src/Metanui.Reactive` (`metanui-reactive`): signals, lazy computeds, split effects, covariant `IReadable<out T>`, ownership/cleanup, error boundaries, batching, keyed `Map`.
+- `src/Metanui.Ui` (`metanui-ui`): `Widget`, `ElementWidget` (lazy `ElementStyle` with `ElementStyle.Unset`, closure-chained mount hooks, `InitialVisibility`), `Component`, `VStack`, `HStack`, `Grid`, `Border`, `Label`, `Button`, `TextInput`, `Checkbox`, `[NoContainer] WidgetModifiers`, `[NoContainer] Flow` (`Empty`, `Group`, `Show`, `For`), `Bindings`, `IWidgetRenderer`, `WidgetApp`. Zero DOM types.
+- `src/Metanui.Ui.Scenarios` (`metanui-ui-scenarios`): cross-platform scenarios over `FakeWidgetRenderer` (`WidgetScenarios`, `BindingScenarios`, `ComponentScenarios`, `ForScenarios`, `ShowScenarios`, `MountScenarios`, `RendererContractScenarios`).
+- `src/Metanui.Ui.Web` (`metanui-ui-web`): `[External]` DOM interfaces (`Node.FirstChild`, `Text`, `HTMLElement`, `HTMLInputElement`, `HTMLButtonElement`, `HTMLCanvasElement`, `CSSStyleDeclaration`), `DomWidgetRenderer` (in-place DOM `Text` child updates via `firstChild.Data`, zero `Nullable<int>.Value` throws), `HtmlElement`, `Html`, `WebWidgetExtensions`, `MicrotaskScheduler`, `WebApp.Mount`.
+- `samples/Metanui.Samples.Counter` (`metanui-samples-counter`) & `samples/counter-web`: counter app rebuilt on `Metanui.Ui` v2 and Web escape hatches.
+- Tests & benchmarks: `tests/Metanui.Reactive.Tests`, `tests/Metanui.Ui.Tests`, `tests/js/fake-dom` (`attachMountFixture`), `tests/js/ui`, `tests/js/ui-web` (`renderer-contract.test.ts`, `dom-widget-renderer.test.ts`, `web-escape-hatches.test.ts`, `web-app.test.ts`, `tree-shaking.test.ts`), `tests/js/counter-web`, and `bench/ui-mount/` (`bench:bun`, `bench:node`, `bench:bundle`).
+
+### Verified baseline (2026-12-18, Metano 5.1.1)
+
+- `dotnet build`: 0 warnings, 0 errors; TS emitted cleanly under `targets/js/*`.
+- `dotnet test`: **192/192 pass** (`Metanui.Reactive.Tests` `148`, `Metanui.Ui.Tests` `44`).
+- `bun test`: **239/239 pass** (`808` assertions across `12` files).
+- `bun run --cwd samples/counter-web build`: `261` modules (`173.19 KB`).
+- `scripts/bench-reactivity.sh test`: **12/12 pass**.
+- `bench/ui-mount/bench:node` (Node v24.11.0 V8) vs pre-optimization spike baseline: `mount 1,000` `11.41 ms` (`-12.6%`), `mount 10,000` `209.76 ms` (`-7.4%`), `update single row x1,000` `1.46 ms` (`-33.6%`), `10k heap` `35,930 B/row` (`-0.1%`).
+- `bench/ui-mount/bench:bun` (Bun 1.4.2 JSC): `update every 10th` `0.15 ms` (`-24.1%`), `update single row x1,000` `0.21 ms` (`-33.2%`), `10k heap` `14,317 B/row` (`-0.3%`).
+- `bench/ui-mount/bench:bundle`: Counter sample `89,085 B` min / `21,868 B` gzip (`115` modules); Minimal builders `72,692 B` min / `18,649 B` gzip (`90` modules).
+
+### Active next steps
+
+1. **Second platform adapter (`Metanui.Ui.Avalonia`):** implement `IWidgetRenderer` and Avalonia `IFlushScheduler` against `Metanui.Ui.Scenarios` (`RendererContractScenarios`).
+2. **Real-browser `js-framework-benchmark` vs SolidJS:** compare `Metanui.Ui` v2 against hand-written Solid 2.0 on real DOM workloads.
+3. **Metano & bundle ergonomics:** monitor Metano #852 (unused overload dispatchers emitted on classes like `Label`, `Button`, `TextInput`, `Checkbox`) and consider whether common modifiers (font weight, text align, wrap/scroll containers) should join `Metanui.Ui`.
+4. **Reactive core follow-ups:** V8 `cellx1000`/`cellx2500` optimization and the reentrant-read-from-unwatch-cleanup issue documented below.
+
+---
+
+## Historical snapshot (2026-11-27 / 2026-12-01): reactive core & retired DSL v1
+
+*(Kept below for context on reactive core design decisions, Metano 4.x issue history, and the earlier DSL v1 phase.)*
 
 The reactive core (`src/Metanui.Reactive`) is complete: signals, lazy computeds, split effects, ownership and cleanup, error boundaries, the flush loop and its scheduler port. The same C# scenarios (`src/Metanui.Reactive.Scenarios`) pass on .NET (TUnit) and on the TypeScript that Metano generates (`bun test`). DSL v1 is delivered on `main` (option H, `docs/design/0002-dsl-binding.md`; plan, phase summaries, final recap and deployment plan in `plans/dsl-v1.md`): a keyed `Map` and `Signal<T>.Update` in the core, the platform-neutral UI layer, the web adapter and a counter sample, all reviewed. The js-framework-benchmark against the DSL is not started.
 

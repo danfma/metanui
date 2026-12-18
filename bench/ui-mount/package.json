@@ -1,0 +1,18 @@
+{
+  "name": "metanui-ui-mount-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bench:bun": "bun --expose-gc ./bench.ts",
+    "bench:node": "bun build ./bench.ts --target=node --conditions=bun --outfile=./dist/bench.node.mjs && node --expose-gc ./dist/bench.node.mjs",
+    "bench:bundle": "bun ./bench-bundle.ts"
+  },
+  "dependencies": {
+    "metano-runtime": "^5.1.1",
+    "metanui-fake-dom": "workspace:*",
+    "metanui-reactive": "workspace:*",
+    "metanui-samples-counter": "workspace:*",
+    "metanui-ui": "workspace:*",
+    "metanui-ui-web": "workspace:*"
+  }
+}

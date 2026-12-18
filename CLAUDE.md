@@ -4,10 +4,10 @@ Guidance for Claude Code in this repository.
 
 ## What this is
 
-**Metanui** is a cross-platform UI toolkit written in C# 15 on .NET 11 with a C# DSL (in the spirit of Microsoft.UI.Reactor) on top of a **fine-grained reactive core** (signals, computed, effects, ownership/cleanup, batching — SolidJS-style, no virtual DOM).
+**Metanui** is a cross-platform UI toolkit written in C# 15 on .NET 11 with MewUI/Flutter-style deferred widget builders (`VStack`, `Label`, `Flow`, `IWidgetRenderer`) on top of a **fine-grained reactive core** (signals, computed, effects, ownership/cleanup, batching — SolidJS-style, no virtual DOM).
 
-- The **reactive core and the DSL are plain C#**. On .NET they run natively; for the web they are **transpiled to TypeScript by Metano** (consumed from NuGet, never from source).
-- **Renderers are per platform** and are the only non-shared part: DOM (TypeScript target) first, Avalonia (.NET) later.
+- The **reactive core and UI builders are plain C#** (`Metanui.Reactive`, `Metanui.Ui`). On .NET they run natively; for the web they are **transpiled to TypeScript by Metano** (consumed from NuGet, never from source).
+- **Renderers implement `IWidgetRenderer` per platform** and are the non-shared part: DOM (`Metanui.Ui.Web` + HTML escape hatches) first, Avalonia (.NET) later.
 - Metanui is also a **test case for Metano**: anything Metano emits badly (closures in hot paths, extra allocations, broken imports) is reported upstream as a Metano issue (`danfma/metano`), not worked around silently here.
 
 Start every session by reading `docs/handoff.md`.

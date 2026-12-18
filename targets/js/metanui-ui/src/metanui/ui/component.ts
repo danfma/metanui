@@ -1,56 +1,33 @@
 import type { ClassType } from "metano-runtime";
-import { View } from "./view.js";
+import type { MountContext } from "./mount-context.js";
+import { Widget } from "./widget.js";
 
-let Component$rt: ClassType<Component<any>> | undefined;
+let Component$rt: ClassType<Component> | undefined;
 
-export abstract class Component<TSelf extends Component<TSelf>> {
-  declare content: (() => void) | null;
-
+export abstract class Component extends Widget {
   constructor() {
-    this.content = null;
+    super();
   }
 
-  static get $runtimeType(): ClassType<Component<any>> {
+  static override get $runtimeType(): ClassType<Component> {
     return (Component$rt ??= {
       kind: "class",
-      name: "Component`1",
-      fullName: "Metanui.Ui.Component`1",
+      name: "Component",
+      fullName: "Metanui.Ui.Component",
       namespace: "Metanui.Ui",
       ctor: Component,
+      base: () => Widget.$runtimeType,
       interfaces: [],
-      typeParameters: ["TSelf"],
+      typeParameters: [],
       isAbstract: true,
       isValueType: false,
-      test: (v: unknown): v is Component<any> => v instanceof Component,
+      test: (v: unknown): v is Component => v instanceof Component,
     });
   }
 
-  abstract build(): void;
-
-  static createBuild<TSelf extends Component<TSelf>>(this: new () => TSelf, build: (obj: TSelf) => void): void {
-    View.mount(new this(), build);
+  override mount(context: MountContext): void {
+    this.build().mount(context);
   }
 
-  static createDefault<TSelf extends Component<TSelf>>(this: new () => TSelf): void {
-    View.mount(new this(), (_: TSelf) => {
-    });
-  }
-
-  static create<TSelf extends Component<TSelf>>(this: new () => TSelf, build: (obj: TSelf) => void): void;
-  static create<TSelf extends Component<TSelf>>(this: new () => TSelf): void;
-  static create(this: (new () => any) & Omit<typeof Component, "prototype">, ...args: unknown[]): any {
-    if (args.length === 1 && typeof args[0] === "function") {
-      this.createBuild(args[0] as any);
-
-      return;
-    }
-
-    if (args.length === 0) {
-      this.createDefault();
-
-      return;
-    }
-
-    throw new Error("No matching overload for create");
-  }
+  protected abstract build(): Widget;
 }

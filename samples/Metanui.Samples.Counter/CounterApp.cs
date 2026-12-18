@@ -1,34 +1,44 @@
 using Metanui.Reactive;
+using Metanui.Ui;
 using Metanui.Ui.Web;
 using Metanui.Ui.Web.Dom;
-using static Metanui.Ui.View;
-using static Metanui.Ui.Web.Html;
 
 namespace Metanui.Samples.Counter;
 
-/// <summary>
-/// The sample app: a standalone counter whose label follows a text field, and a counter list.
-/// </summary>
+/// <summary>Root counter sample app exercising builders, bindings, layout, and HTML escape hatches.</summary>
 public static class CounterApp
 {
-    /// <summary>Renders the app into <paramref name="container" />.</summary>
-    /// <returns>A handle that disposes the app and removes its nodes.</returns>
-    public static IDisposable Start(HTMLElement container) => WebApp.Render(Build, container);
+    public static IDisposable Start(HTMLElement container) => WebApp.Mount(Build(), container);
 
-    /// <summary>Builds the app at the ambient insertion point.</summary>
-    public static void Build()
+    public static Widget Build()
     {
         var name = Reactivity.Signal("Solo");
 
-        H1(heading => heading.TextContent = "Metanui counters");
-
-        Input(field =>
-        {
-            field.Value = name.Value;
-            field.OnInput(value => name.Value = value);
-        });
-
-        Counter.Create(counter => counter.Label = Live(() => name.Value));
-        CounterList.Create();
+        return new VStack(spacing: 16)
+            .Padding(24)
+            .Html(el => el.SetAttribute("data-testid", "app-root"))
+            .Children(
+                new Label("Metanui counters").FontSize(24).Bold(),
+                new TextInput("Counter label")
+                    .BindValue(name)
+                    .HtmlInput(el => el.SetAttribute("autocomplete", "off")),
+                new Counter().BindLabel(name),
+                new Border()
+                    .Padding(12)
+                    .CornerRadius(8)
+                    .BorderWidth(1)
+                    .BorderColor("#ccc")
+                    .Child(new CounterList()),
+                new HtmlElement("details").Children(
+                    new HtmlElement("summary").Text("Raw HTML escape hatch"),
+                    new Label("Native details inside VStack")
+                ),
+                Html.Element<HTMLCanvasElement>("canvas", canvas =>
+                {
+                    canvas.Width = 200;
+                    canvas.Height = 60;
+                    canvas.SetAttribute("data-kind", "chart");
+                })
+            );
     }
 }

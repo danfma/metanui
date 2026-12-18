@@ -1,15 +1,18 @@
-using static Metanui.Ui.Scenarios.Fakes.FakeViews;
-using static Metanui.Ui.View;
+using static Metanui.Ui.Flow;
 
 namespace Metanui.Ui.Scenarios.Components;
 
-/// <summary>A component with no element of its own: its content lands between two siblings.</summary>
-public sealed class Frame : Component<Frame>
+/// <summary>Wrapper-less component framing a child between two sibling labels.</summary>
+internal sealed class Frame : Component
 {
-    public override void Build()
+    private Widget _content = Empty();
+
+    internal Frame Content(Widget content)
     {
-        Label("before");
-        Content?.Invoke();
-        Label("after");
+        _content = content;
+
+        return this;
     }
+
+    protected override Widget Build() => Group(new Label("before"), _content, new Label("after"));
 }
