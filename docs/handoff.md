@@ -1,36 +1,35 @@
 # Handoff — Metanui
 
-## Status (2026-12-18): `Metanui.Ui` v2 & `Metanui.Ui.Web` v2 promoted on `feat/ui-v2-builders`, Metano 5.1.1
+## Status (2026-12-18): `Metanui.Ui` v2 promoted (`main`) & `Metanui.Ui.Avalonia` implemented (`feat/avalonia-renderer`), Metano 5.1.1
 
-MewUI/Flutter-style deferred widget builders have graduated from the builders spike into the production
-UI packages, retiring legacy HTML-DSL v1 (`INodePort`, `View`, `Prop<T>`) and the entire Roslyn source
-generator stack (`src/Metanui.Ui.Generators`, `tests/Metanui.Ui.Generators.Tests`).
+MewUI/Flutter-style deferred widget builders graduated into `main`, retiring legacy HTML-DSL v1 (`INodePort`, `View`, `Prop<T>`) and the entire Roslyn source generator stack (`src/Metanui.Ui.Generators`, `tests/Metanui.Ui.Generators.Tests`). The second platform adapter (`Metanui.Ui.Avalonia`, Avalonia `12.2.2`) is implemented on `feat/avalonia-renderer` and verified headless.
 
 ### Current architecture & packages
 
 - `src/Metanui.Reactive` (`metanui-reactive`): signals, lazy computeds, split effects, covariant `IReadable<out T>`, ownership/cleanup, error boundaries, batching, keyed `Map`.
-- `src/Metanui.Ui` (`metanui-ui`): `Widget`, `ElementWidget` (lazy `ElementStyle` with `ElementStyle.Unset`, closure-chained mount hooks, `InitialVisibility`), `Component`, `VStack`, `HStack`, `Grid`, `Border`, `Label`, `Button`, `TextInput`, `Checkbox`, `[NoContainer] WidgetModifiers`, `[NoContainer] Flow` (`Empty`, `Group`, `Show`, `For`), `Bindings`, `IWidgetRenderer`, `WidgetApp`. Zero DOM types.
+- `src/Metanui.Ui` (`metanui-ui`): `Widget`, `ElementWidget` (lazy `ElementStyle` with `ElementStyle.Unset`, closure-chained mount hooks, `InitialVisibility`), `Component`, `VStack`, `HStack`, `Grid`, `Border`, `Label`, `Button`, `TextInput`, `Checkbox`, `[NoContainer] WidgetModifiers`, `[NoContainer] Flow` (`Empty`, `Group`, `Show`, `For`), `Bindings`, `IWidgetRenderer`, `WidgetApp`. Zero platform types.
 - `src/Metanui.Ui.Scenarios` (`metanui-ui-scenarios`): cross-platform scenarios over `FakeWidgetRenderer` (`WidgetScenarios`, `BindingScenarios`, `ComponentScenarios`, `ForScenarios`, `ShowScenarios`, `MountScenarios`, `RendererContractScenarios`).
 - `src/Metanui.Ui.Web` (`metanui-ui-web`): `[External]` DOM interfaces (`Node.FirstChild`, `Text`, `HTMLElement`, `HTMLInputElement`, `HTMLButtonElement`, `HTMLCanvasElement`, `CSSStyleDeclaration`), `DomWidgetRenderer` (in-place DOM `Text` child updates via `firstChild.Data`, zero `Nullable<int>.Value` throws), `HtmlElement`, `Html`, `WebWidgetExtensions`, `MicrotaskScheduler`, `WebApp.Mount`.
+- `src/Metanui.Ui.Avalonia` (.NET only, Avalonia `12.2.2`): `AvaloniaWidgetRenderer` (`StackContainer`, `GridContainer`, `RegionAnchor`, `ManagedTextBox`, `ManagedCheckBox`), `AvaloniaDispatcherScheduler`, `AvaloniaApp.Mount` (`Panel` and `ContentControl`), `AvaloniaWidgetExtensions` (`.Control(...)`, `.Classes(...)`).
 - `samples/Metanui.Samples.Counter` (`metanui-samples-counter`) & `samples/counter-web`: counter app rebuilt on `Metanui.Ui` v2 and Web escape hatches.
-- Tests & benchmarks: `tests/Metanui.Reactive.Tests`, `tests/Metanui.Ui.Tests`, `tests/js/fake-dom` (`attachMountFixture`), `tests/js/ui`, `tests/js/ui-web` (`renderer-contract.test.ts`, `dom-widget-renderer.test.ts`, `web-escape-hatches.test.ts`, `web-app.test.ts`, `tree-shaking.test.ts`), `tests/js/counter-web`, and `bench/ui-mount/` (`bench:bun`, `bench:node`, `bench:bundle`).
+- Tests & benchmarks: `tests/Metanui.Reactive.Tests`, `tests/Metanui.Ui.Tests`, `tests/Metanui.Ui.Avalonia.Tests` (Headless UI thread session), `tests/js/fake-dom` (`attachMountFixture`), `tests/js/ui`, `tests/js/ui-web`, `tests/js/counter-web`, and `bench/ui-mount/`.
 
-### Verified baseline (2026-12-18, Metano 5.1.1)
+### Verified baseline (2026-12-18, Metano 5.1.1, Avalonia 12.2.2)
 
 - `dotnet build`: 0 warnings, 0 errors; TS emitted cleanly under `targets/js/*`.
-- `dotnet test`: **192/192 pass** (`Metanui.Reactive.Tests` `148`, `Metanui.Ui.Tests` `44`).
+- `dotnet test`: **211/211 pass** (`Metanui.Reactive.Tests` `148`, `Metanui.Ui.Tests` `44`, `Metanui.Ui.Avalonia.Tests` `19`).
 - `bun test`: **239/239 pass** (`808` assertions across `12` files).
 - `bun run --cwd samples/counter-web build`: `261` modules (`173.19 KB`).
 - `scripts/bench-reactivity.sh test`: **12/12 pass**.
-- `bench/ui-mount/bench:node` (Node v24.11.0 V8) vs pre-optimization spike baseline: `mount 1,000` `11.41 ms` (`-12.6%`), `mount 10,000` `209.76 ms` (`-7.4%`), `update single row x1,000` `1.46 ms` (`-33.6%`), `10k heap` `35,930 B/row` (`-0.1%`).
-- `bench/ui-mount/bench:bun` (Bun 1.4.2 JSC): `update every 10th` `0.15 ms` (`-24.1%`), `update single row x1,000` `0.21 ms` (`-33.2%`), `10k heap` `14,317 B/row` (`-0.3%`).
+- `bench/ui-mount` host macOS arm64 (`Node v24.11.0` V8 / `Bun 1.4.2` JSC) vs spike baseline: Node `mount 1,000` `11.41 ms` (`-12.6%`), `mount 10,000` `209.76 ms` (`-7.4%`), `update single row x1,000` `1.46 ms` (`-33.6%`), `10k heap` `35,930 B/row` (`-0.1%`); Bun `update every 10th` `0.15 ms` (`-24.1%`), `update single row x1,000` `0.21 ms` (`-33.2%`), `10k heap` `14,317 B/row` (`-0.3%`).
+- `sbx` Linux arm64 Docker Sandbox (`load 0.00..1.09`, `Bun 1.4.5` / `Node v22.24.0`): `bench/ui-mount` Bun `mount 10,000` `59.54 ms`, `update single row x1,000` `0.21 ms` (`-33.4%`), `10k heap` `14,318 B/row` (`-0.3%`); `bench-reactivity` Bun beats Solid 2.0 on 20/20 benchmarks and alien-signals on 15/20, Node v22 beats Solid 2.0 on 17/20.
 - `bench/ui-mount/bench:bundle`: Counter sample `89,085 B` min / `21,868 B` gzip (`115` modules); Minimal builders `72,692 B` min / `18,649 B` gzip (`90` modules).
 
 ### Active next steps
 
-1. **Second platform adapter (`Metanui.Ui.Avalonia`):** implement `IWidgetRenderer` and Avalonia `IFlushScheduler` against `Metanui.Ui.Scenarios` (`RendererContractScenarios`).
-2. **Real-browser `js-framework-benchmark` vs SolidJS:** compare `Metanui.Ui` v2 against hand-written Solid 2.0 on real DOM workloads.
-3. **Metano & bundle ergonomics:** monitor Metano #852 (unused overload dispatchers emitted on classes like `Label`, `Button`, `TextInput`, `Checkbox`) and consider whether common modifiers (font weight, text align, wrap/scroll containers) should join `Metanui.Ui`.
+1. **Real-browser `js-framework-benchmark` vs SolidJS:** Chromium/Playwright was unavailable in the minimal `sbx` image; run a real-DOM comparison against Solid 2.0 in Chromium next.
+2. **Avalonia desktop sample host (`samples/Metanui.Samples.Counter.Desktop`):** share `CounterList`/`Counter` across Web and Avalonia in a runnable desktop host window.
+3. **Metano & bundle ergonomics:** monitor Metano #852 (unused overload dispatchers emitted on classes like `Label`, `Button`, `TextInput`, `Checkbox`) and consider whether common modifiers (`FontWeight`, `TextAlign`, scroll/wrap containers) belong in `Metanui.Ui`.
 4. **Reactive core follow-ups:** V8 `cellx1000`/`cellx2500` optimization and the reentrant-read-from-unwatch-cleanup issue documented below.
 
 ---

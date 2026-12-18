@@ -2,6 +2,9 @@
   <ItemGroup>
     <!-- Always the latest stable Metano from NuGet (floating). Restore with
          `dotnet restore` with force-evaluate to pick up a new release. -->
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageVersion Include="Metano" Version="*" />
     <PackageVersion Include="Metano.Build.TypeScript" Version="*" />
     <PackageVersion Include="TUnit" Version="*" />

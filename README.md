@@ -5,11 +5,11 @@ ownership; SolidJS-style, no virtual DOM) paired with MewUI/Flutter-style deferr
 platform renderers. On .NET they run natively; for the web they are transpiled to TypeScript by
 [Metano](https://github.com/danfma/metano).
 
-**Status: `Metanui.Ui` v2 & `Metanui.Ui.Web` v2 promoted (2026-12-18, Metano 5.1.1).** The deferred
+**Status: `Metanui.Ui` v2, `Metanui.Ui.Web` v2, and `Metanui.Ui.Avalonia` active (2026-12-18, Metano 5.1.1, Avalonia 12.2.2).** The deferred
 widget builders (`VStack`, `HStack`, `Grid`, `Border`, `Label`, `Button`, `TextInput`, `Checkbox`),
-`Flow` control-flow functions (`Show`, `For`, `Group`, `Empty`), `IWidgetRenderer`, and
-`DomWidgetRenderer` with Web HTML escape hatches have replaced legacy HTML-DSL v1 (`INodePort` / `View`)
-and the retired Roslyn source-generator stack (`Metanui.Ui.Generators`).
+`Flow` control-flow functions (`Show`, `For`, `Group`, `Empty`), and `IWidgetRenderer` now run across
+Web DOM (`DomWidgetRenderer` + HTML escape hatches) and .NET desktop (`AvaloniaWidgetRenderer` +
+`AvaloniaDispatcherScheduler`), retiring HTML-DSL v1 and `Metanui.Ui.Generators`.
 
 ## Architecture overview
 
@@ -19,11 +19,11 @@ and the retired Roslyn source-generator stack (`Metanui.Ui.Generators`).
 - **A genuinely platform-neutral renderer port.** `IWidgetRenderer` exposes high-level layout and
   control primitives (`CreateStack`, `CreateGrid`, `CreateBorder`, `CreateLabel`, `CreateButton`,
   `CreateTextInput`, `CreateCheckbox`, `ApplyLayout`, `SetVisible`) mapped to CSS Flexbox/Grid on the web
-  (`DomWidgetRenderer`) and ready for native desktop adapters (such as Avalonia) without DOM leakage.
-- **Composable Web escape hatches.** Anything outside the shared widget set stays accessible through
-  `HtmlElement` / `Html.Element<TElement>` and Web-only fluent extensions (`.Html(...)`, `.HtmlInput(...)`,
-  `.Class(...)`, `.BindClass(...)`, `.Attr(...)`, `.BindAttr(...)`, `.Style(...)`, `.BindStyle(...)`,
-  `.On(...)`) via `ElementWidget.AddMountHook`.
+  (`DomWidgetRenderer`) and native controls on Avalonia (`AvaloniaWidgetRenderer`) without DOM leakage.
+- **Composable platform escape hatches.** Web exposes `HtmlElement` / `Html.Element<TElement>` and
+  fluent extensions (`.Html(...)`, `.HtmlInput(...)`, `.Class(...)`, `.BindClass(...)`, `.Attr(...)`,
+  `.BindAttr(...)`, `.Style(...)`, `.BindStyle(...)`, `.On(...)`); Avalonia exposes `.Control(...)` and
+  `.Classes(...)` through the same `ElementWidget.AddMountHook` mechanism.
 
 ## What was built
 
@@ -32,6 +32,7 @@ and the retired Roslyn source-generator stack (`Metanui.Ui.Generators`).
 | Reactive core: `Signal`, `Computed`, covariant `IReadable<out T>`, effects with compute/apply phases, ownership and cleanup, error boundaries, batching, keyed `Map` | `src/Metanui.Reactive`, spec `docs/design/0001-reactive-core.md` | complete, tested on .NET and Bun |
 | Platform-neutral widget builders: `Widget`, `ElementWidget`, `Component`, `VStack`, `HStack`, `Grid`, `Border`, `Label`, `Button`, `TextInput`, `Checkbox`, `Flow` (`Show`, `For`, `Group`, `Empty`), `WidgetModifiers`, `IWidgetRenderer`, `WidgetApp` | `src/Metanui.Ui`, `src/Metanui.Ui.Scenarios` | active (v2), tested on .NET and Bun |
 | Web DOM renderer & escape hatches: `DomWidgetRenderer`, `HtmlElement`, `Html`, `WebWidgetExtensions`, `MicrotaskScheduler`, `WebApp.Mount` | `src/Metanui.Ui.Web`, `tests/js/ui-web` | active (v2), tested on Bun (`fake-dom`) |
+| Avalonia renderer & headless suite (`Avalonia 12.2.2`): `AvaloniaWidgetRenderer`, `AvaloniaDispatcherScheduler`, `AvaloniaApp.Mount`, `.Control(...)`, `.Classes(...)` | `src/Metanui.Ui.Avalonia`, `tests/Metanui.Ui.Avalonia.Tests` | implemented, tested on Avalonia Headless |
 | Counter sample app & browser host | `samples/Metanui.Samples.Counter`, `samples/counter-web` | migrated to v2, smoke-tested & bundled |
 | Historical spikes & design archive | `spikes/BUILDERS-SPIKE.md`, `spikes/Metanui.Spike.Counter`, `docs/handoff.md` | kept for reference (`Metanui.Ui.Generators` retired) |
 
@@ -77,18 +78,22 @@ protected override Widget Build() =>
 ## Results (Metano 5.1.1)
 
 - **Tests:**
-  - `.NET` (`dotnet test`): **192** passing (`Metanui.Reactive.Tests` `148`, `Metanui.Ui.Tests` `44`).
+  - `.NET` (`dotnet test`): **211** passing (`Metanui.Reactive.Tests` `148`, `Metanui.Ui.Tests` `44`, `Metanui.Ui.Avalonia.Tests` `19` including 11 `RendererContractScenarios`, layout/scheduler checks, and an interactive headless `PortableCounterBoard`).
   - `Bun` (`bun test`): **239** passing (`808` assertions across `12` files), including cross-platform scenarios, DOM `IWidgetRenderer` contract tests, Web escape hatches, tree-shaking verification, and counter smoke tests.
 - **UI & DOM optimizations (`bench/ui-mount/` vs pre-optimization spike baseline in `spikes/BUILDERS-SPIKE.md`):**
   - Promoting builders to v2 replaced `span.TextContent` reassignment with in-place DOM `Text` node (`firstChild.Data`) updates, replaced `int?`/`bool?` with sentinel/enum checks (eliminating all `InvalidOperationException` throws from `DomWidgetRenderer` and `element-widget.ts`), removed `List<Action<object>>` mount hooks via closure chaining, and allocated `ElementStyle` lazily.
-  - **Node v24.11.0 (V8):** `mount 1,000 rows` improved **-12.6%** (`11.41 ms` vs `13.06 ms`), `mount 10,000 rows` **-7.4%** (`209.76 ms` vs `226.63 ms`), `update every 10th of 1,000` **-18.6%** (`0.56 ms` vs `0.69 ms`), `update single row x1,000` **-33.6%** (`1.46 ms` vs `2.20 ms`), retained heap at 10,000 rows **350,883.2 KB** (`35,930 B/row`, **-0.1%**).
-  - **Bun 1.4.2 (JSC):** `update every 10th of 1,000` **-24.1%** (`0.15 ms` vs `0.20 ms`), `update single row x1,000` **-33.2%** (`0.21 ms` vs `0.31 ms`), `append 1,000 rows` **-17.1%** (`6.32 ms` vs `7.62 ms`), retained heap at 10,000 rows **139,816.0 KB** (`14,317 B/row`, **-0.3%**).
+  - **Host macOS arm64 (Node `v24.11.0` V8 / Bun `1.4.2` JSC):**
+    - Node V8: `mount 1,000 rows` **-12.6%** (`11.41 ms` vs `13.06 ms`), `mount 10,000 rows` **-7.4%** (`209.76 ms` vs `226.63 ms`), `update every 10th` **-18.6%** (`0.56 ms` vs `0.69 ms`), `update single row x1,000` **-33.6%** (`1.46 ms` vs `2.20 ms`), 10k retained heap **350,883.2 KB** (`35,930 B/row`, **-0.1%**).
+    - Bun JSC: `update every 10th` **-24.1%** (`0.15 ms` vs `0.20 ms`), `update single row x1,000` **-33.2%** (`0.21 ms` vs `0.31 ms`), `append 1,000 rows` **-17.1%** (`6.32 ms` vs `7.62 ms`), 10k retained heap **139,816.0 KB** (`14,317 B/row`, **-0.3%**).
+  - **Linux arm64 Docker Sandbox (`sbx`, 10 vCPU, idle `load 0.00..1.09`, Bun `1.4.5` / Node `v22.24.0`):**
+    - Bun `1.4.5` JSC: `mount 10,000 rows` `59.54 ms`, `update single row x1,000` `0.21 ms` (`-33.4%` vs spike), `append 1,000 rows` `5.16 ms` (`-32.3%`), 10k retained heap `139,821.8 KB` (`14,318 B/row`, `-0.3%`).
+    - Node `v22.24.0` V8: `update single row x1,000` `1.15 ms` (`-47.9%` vs spike), 1k heap `35,064.1 KB` (`35,906 B/row`, `-0.3%`), 10k heap `350,762.5 KB` (`35,918 B/row`, `-0.1%`). (Chromium/Playwright was unavailable in the minimal sandbox image.)
 - **Bundles (`bench/ui-mount/bench-bundle.ts`, `Bun.build` + `zlib`):**
   - **Counter sample (`samples/counter-web/main.ts`):** `89,085 B` minified, `21,868 B` gzip, `19,439 B` brotli (`115` modules; `173,219 B` unminified).
   - **Minimal tree-shaken (`tests/js/ui-web/tree-shaking/minimal-builders.ts`, `VStack` + `Label` + `Button`):** `72,692 B` minified (`-775 B` vs spike minimal), `18,649 B` gzip, `16,669 B` brotli (`90` modules); `ShowWidget`, `ForWidget`, `ListRegion`, `GroupWidget`, `Grid`, `Border`, `Checkbox`, `TextInput`, `WidgetModifiers`, `HtmlElement`, and `WebWidgetExtensions` are tree-shaken out.
 - **Reactive core performance (`scripts/bench-reactivity.sh`, `bench/reactivity/README.md`):**
   - Harness tests: **12/12 pass**.
-  - On Apple Silicon with Metano 5.1.1 + `IReadable<out T>`, Bun 1.4.2 (JSC) is 24–86% faster than Solid 2.0 across all 20 benchmarks and faster than or within +4% of alien-signals; Node v24.11.0 (V8) beats Solid 2.0 on 18 of 20 benchmarks (with `cellx1000` and `cellx2500` remaining open).
+  - On Linux arm64 Docker Sandbox (`sbx`, `load 0.18..1.09`): **Bun 1.4.5 (JSC)** beats Solid 2.0 across all 20 benchmarks (e.g., `updateSignals` `437.78 ms` vs `1,513.34 ms`, `2-10x5 - lazy80%` `207.50 ms` vs `1,786.31 ms`) and beats alien-signals on 15/20 benchmarks; **Node v22.24.0 (V8)** beats Solid 2.0 on 17/20 benchmarks (`cellx1000`, `cellx2500`, and Node v22 `createSignals` remain open; on host Node `v24.11.0`, `createSignals` is `1.74 ms`, `-84%` vs Solid 2.0).
 
 ## Where to look
 

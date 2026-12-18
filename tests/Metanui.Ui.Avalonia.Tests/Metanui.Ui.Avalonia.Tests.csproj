@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Metanui.Ui.Avalonia.Tests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Metanui.Ui.Avalonia/Metanui.Ui.Avalonia.csproj" />
+    <ProjectReference Include="../../src/Metanui.Ui.Scenarios/Metanui.Ui.Scenarios.csproj" />
+  </ItemGroup>
+</Project>

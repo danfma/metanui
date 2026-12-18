@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Metanui.Ui.Avalonia</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Metanui.Reactive/Metanui.Reactive.csproj" />
+    <ProjectReference Include="../Metanui.Ui/Metanui.Ui.csproj" />
+  </ItemGroup>
+</Project>
